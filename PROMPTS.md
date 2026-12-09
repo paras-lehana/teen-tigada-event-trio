@@ -26,6 +26,7 @@ gateway client); everything specific to this problem was built during the event.
 | 13  | 13:41      | The clean-up in six parts                       | [11](#11-the-clean-up-in-six-parts)                        |
 | 14  | 14:03      | Proving nothing changed                         | [12](#12-proving-nothing-changed)                          |
 | 15  | 14:23      | A second review, area by area                   | [13](#13-a-second-review-area-by-area)                     |
+| 16  | 19:40      | A new home page, then every feature checked     | [14](#14-a-new-home-page-then-every-feature-checked)       |
 
 ## 1. Understanding the problem
 
@@ -460,6 +461,94 @@ lines check, the event-type labels, the submit button's words, the three agent r
 the fieldset reset, the plan's two external link buttons and one lint message. The source grew by 240 lines: 126
 are comments (each of the five new files starts with a header saying what it holds, and moved helpers gained a short
 example), 34 are blank, and the rest are the imports and signatures of the new files and shared components.
+
+## 14. A new home page, then every feature checked
+
+**Goal:** the evening before judging, make the first screen explain the product and offer its one action, then use
+every feature on the live site the way different people would, and fix what falls short.
+
+**Prompt**
+
+```text
+The planner works, but the home page reads like a tool, not like something you would trust with your event.
+Redesign it as a landing page: the first screen says what it does and offers the main action, then how the three
+agents work together, the rules the checker enforces, short answers to a first-time visitor's questions, and a
+closing band with the same action. Keep the planner where it is, keep every colour pair readable in light and dark,
+keep the strict content security policy (no inline styles or scripts), and check it on a phone and a laptop.
+```
+
+**What came back:** a first screen with an illustrated example run (the Devil's Advocate strikes a DJ night past
+10 PM, the Workhorse moves it, the plan is stamped approved) beside "Plan my event"; the three agents step by step;
+every rule that code checks; eight questions and answers; a closing band with the saying the name comes from. A
+landing-page checklist (an action and proof on the first screen, no more than two competing actions, clear action
+words, at least six questions, something that removes the risk of trying, the same action at the end, and a page
+that ends with it) went from 3 of 8 to 8 of 8 at 390 and 1440 px, light and dark, with no console errors under the
+strict policy. The check also found that the display font named in the styles had never loaded; it is now preloaded.
+
+**Prompt**
+
+```text
+Now use the live site the way different people would, with the real model: both samples on a laptop and on a
+phone, a keyboard-only run, an office party outdoors at 9:30 PM written in Hinglish, 200 guests on 5,000 rupees, a
+college fest tomorrow, a workshop today, notes in Hindi, notes with a phone number and an email. For each run keep
+the requests, the answers, screenshots and the time taken, and list everything a visitor would find wrong,
+confusing or untrue, with the place in the code it comes from.
+```
+
+**What came back:** 14 live runs and 29 findings. The worst: the office party left its guests 30 minutes before
+10 PM and was approved with nothing for the user to decide; the tiny budget and the fest tomorrow both read
+"Verified by the Devil's Advocate: approved" while a rule had failed, and the copied plan said it "passed every
+check"; the AI raised allergies in every run and invented elderly guests at a children's party; the offline helper's
+badge always blamed an unavailable model, even when the model had answered and its fix broke a rule; a saved answer
+looked like a fresh one; "Only 1 days are left"; and any wrong address answered 200.
+
+**Prompt**
+
+```text
+Fix every finding a visitor would notice, each with a test that fails before the fix. Where the model is wrong,
+change the prompt, not its answer. Where a rule is missing, add it to the checker in code. Then run the hardest
+five cases again on the live site and compare them with the first run.
+```
+
+**What came back:** a 13th rule (an outdoor start that leaves less time before 10 PM than the event usually runs goes
+to "Needs your decision" with the latest start that fits); a headline that says "Approved, with decisions for you"
+whenever something is left to the user, on the page and in Copy, Download and WhatsApp; an offline badge that names
+its reason; "saved answer" on a cached reply; "See what changed" listing the real differences in each fix; a real
+404; a start time that has already passed refused before anything is sent; and prompt lines for meals, paid items,
+invented names, weather without a city, and allergies only when the notes mention food. Checking that release on the
+live site found four more, fixed in 0.3.1 and 0.3.2: the About page did not end with its action, the not-found
+page's way home was a 21 px text link on a phone, the AI raised a small budget as its own risk next to the rule's
+item (which sent the plan back for a fix only the user can make), and the new rule wrote "a office party".
+
+The five hardest cases again, same inputs, real Gemini answers (the tiny budget was run once more on 0.3.1 to check
+the last prompt change):
+
+| Case                                           | 0.2.2                                                                                  | After                                                                                                              |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Office party outdoors at 21:30, Hinglish notes | Approved; guests get 21:30 to 22:00 and nothing is left to decide                      | Approved, with decisions for you: 30 minutes before 10 PM, where an office party usually runs 3.5 hours            |
+| 200 guests on ₹5,000                           | "Verified ... approved"; the failed budget rule only in the checks card; 5 model calls | Approved, with decisions for you; no fix round on 0.3.1: 3 model calls                                             |
+| College fest tomorrow, outdoors                | Approved; short notice rated medium; a band on the schedule and no line paying for it  | Short notice rated high, for the user; the guest artist on the schedule has an Entertainment line that pays for it |
+| Birthday sample on a phone                     | Short-notice warning on the app's own sample; "elderly guests" no one mentioned        | Neither                                                                                                            |
+| College fest sample on a laptop                | Short-notice warning on the sample; "guests with disabilities" no one mentioned        | Neither                                                                                                            |
+
+Across the five: allergies raised though the notes say nothing about food went from 2 of 2 runs to 0 of 2; guest
+groups the notes never mention, from 2 runs to 0; plans headlined plain "approved" while something waited on the
+user, from 4 of 5 to 0 of 5. What did not change: the AI still rates the cold of a January night outdoors as a high
+risk without knowing the city (it no longer names a place), and once it raised the cold again after the fix had
+added heaters. After the first round such notes are shown as "Worth checking" and no longer decide the verdict.
+
+| Measure                                                 | 0.2.2         | 0.3.2                             |
+| ------------------------------------------------------- | ------------- | --------------------------------- |
+| Landing checklist (of 8; phone and laptop, both themes) | 3             | 8                                 |
+| Rules code checks on every plan                         | 12            | 13                                |
+| A wrong address                                         | 200, app page | 404, the app's own not-found page |
+| Unit tests (core, server, web)                          | 395, 145, 148 | 412, 147, 164                     |
+| Browser checks with accessibility scans                 | 32            | 32                                |
+| Source lines (TypeScript and CSS, without tests)        | 10,965        | 12,599                            |
+
+The new home page is about 1,060 of the 1,634 new source lines, 644 of them the drawing's and the sections' styles.
+Our own size check failed on 0.3.0; its ceiling went from 11,500 to 13,000 lines with that reason written in the
+commit.
 
 ## Prompts inside the app
 

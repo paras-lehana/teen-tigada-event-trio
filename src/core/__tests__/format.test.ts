@@ -6,7 +6,14 @@
  * Boundary: pure.
  */
 import { describe, expect, it } from 'vitest';
-import { countOf, daysLeftWords, formatInr, formatPercent, roundTo } from '../format.js';
+import {
+  countOf,
+  daysLeftWords,
+  formatInr,
+  formatPercent,
+  roundTo,
+  withArticle,
+} from '../format.js';
 
 describe('format', () => {
   it.each([
@@ -49,4 +56,10 @@ describe('format', () => {
     [1, '1 day is left'],
     [9, '9 days are left'],
   ])('says %d days left as %s', (days, text) => expect(daysLeftWords(days)).toBe(text));
+
+  it.each([
+    ['office party', 'an office party'],
+    ['college fest', 'a college fest'],
+    ['Event', 'an Event'],
+  ])('puts the right article before %s', (phrase, text) => expect(withArticle(phrase)).toBe(text));
 });

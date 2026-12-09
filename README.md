@@ -2,7 +2,7 @@
 
 **Three AI agents plan your event together and check each other, so the schedule, budget split and checklist come out right.**
 
-Version 0.3.1 · live: **https://teen-tigada.lehana.in** · health: https://teen-tigada.lehana.in/api/health
+Version 0.3.2 · live: **https://teen-tigada.lehana.in** · health: https://teen-tigada.lehana.in/api/health
 
 ## What's new here
 
@@ -25,7 +25,7 @@ turn, every objection, who raised it (code or AI) and every fix appears live in 
 
 ```bash
 curl -s https://teen-tigada.lehana.in/api/health
-# {"status":"ok","version":"0.3.1","ai":{"configured":true,"models":["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]}}
+# {"status":"ok","version":"0.3.2","ai":{"configured":true,"models":["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]}}
 ```
 
 ## What it does
@@ -122,9 +122,9 @@ Optional: copy `.env.example` to `.env` to connect a model. Every variable is op
 
 ## Tests
 
-720 automated tests (409 for `src/core`, 147 for `src/server`, 164 for `src/web`) and 32 browser checks
+723 automated tests (412 for `src/core`, 147 for `src/server`, 164 for `src/web`) and 32 browser checks
 with accessibility scans at 1440×900 and 390×844, light and dark. Coverage of `src/core`: 100% lines,
-98.5% branches (from the run at 22:03 IST).
+98.5% branches (from the run at 22:19 IST).
 
 ```bash
 npm test

@@ -72,6 +72,7 @@ describe('schedule rules', () => {
       const found = issueById(reviewPlan(party, goodPlan(party), TODAY), 'schedule-late-start');
       expect(found).toMatchObject({ area: 'schedule', severity, fixBy: 'you' });
       expect(found?.message).toContain(`leaves ${room} before loudspeakers must stop at 10 PM`);
+      expect(found?.message).toContain('an office party usually runs');
       expect(found?.fix).toContain('Start by 18:30');
     },
   );

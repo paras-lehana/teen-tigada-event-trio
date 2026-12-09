@@ -10,7 +10,7 @@
  * before it starts.
  */
 import { MINUTES_PER_HOUR, clockOf, minutesOfDay } from '../dates.js';
-import { countOf, roundTo } from '../format.js';
+import { countOf, roundTo, withArticle } from '../format.js';
 import type { ScheduleItem } from '../schemas/planner.js';
 import {
   MAX_EVENT_MINUTES,
@@ -150,7 +150,7 @@ const lateStartRule: Rule = ({ event, profile }) => {
     area: 'schedule',
     severity: room * 2 < profile.durationMinutes ? 'high' : 'medium',
     fixBy: 'you',
-    message: `Starting at ${start} in the open leaves ${durationWords(room)} before loudspeakers must stop at ${QUIET_FROM_12H}; a ${profile.label.toLowerCase()} usually runs ${durationWords(profile.durationMinutes)}.`,
+    message: `Starting at ${start} in the open leaves ${durationWords(room)} before loudspeakers must stop at ${QUIET_FROM_12H}; ${withArticle(profile.label.toLowerCase())} usually runs ${durationWords(profile.durationMinutes)}.`,
     fix: `Start by ${clockOf(QUIET_HOURS_START - profile.durationMinutes)}, move the event indoors, or keep it quiet after ${QUIET_FROM_12H}.`,
   });
 };

@@ -6,7 +6,7 @@
  * two problems only the user can solve (a budget too small for the guest count, a date too soon
  * for the event type). Boundary: pure rules over a `RuleContext`; they report, never repair.
  */
-import { countOf, daysLeftWords, formatInr, formatPercent } from '../format.js';
+import { countOf, daysLeftWords, formatInr, formatPercent, withArticle } from '../format.js';
 import type { EventDetails } from '../schemas/planner.js';
 import { MIN_CONTINGENCY_SHARE, foodFloorTotal, minContingency } from './plan-math.js';
 import { type Rule, ruleIssue } from './rule-issue.js';
@@ -87,7 +87,7 @@ const foodRule: Rule = ({ event, amounts, profile }) => {
     area: 'budget',
     severity: 'medium',
     fixBy: 'workhorse',
-    message: `Food gets ${formatInr(amounts.food)}, about ${formatInr(amounts.food / event.guests)} a guest; a ${profile.label.toLowerCase()} needs ${formatInr(profile.foodFloorPerGuest)}.`,
+    message: `Food gets ${formatInr(amounts.food)}, about ${formatInr(amounts.food / event.guests)} a guest; ${withArticle(profile.label.toLowerCase())} needs ${formatInr(profile.foodFloorPerGuest)}.`,
     fix: `Move money into food so it is at least ${formatInr(floor)} for ${countOf(event.guests, 'guest')}.`,
   });
 };
@@ -103,7 +103,7 @@ const shortNoticeRule: Rule = ({ daysLeft, profile }) => {
     area: 'checklist',
     severity: daysLeft < profile.minLeadDays * URGENT_LEAD_SHARE ? 'high' : 'medium',
     fixBy: 'you',
-    message: `${left}; a ${profile.label.toLowerCase()} usually needs ${profile.minLeadDays} days of planning.`,
+    message: `${left}; ${withArticle(profile.label.toLowerCase())} usually needs ${profile.minLeadDays} days of planning.`,
     fix: 'Move the date later if you can, or book the venue and food today.',
   });
 };

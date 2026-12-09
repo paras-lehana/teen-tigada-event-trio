@@ -5,6 +5,13 @@ All notable changes to Teen Tigada are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One version everywhere: `package.json`,
 the README version line, this file and `/api/health` always agree (a test checks the first three).
 
+## [0.3.2] - 2026-12-09
+
+### Fixed
+
+- Messages that name the event type say "an office party", not "a office party" (the late-start rule, the two budget
+  rules and the offline helper's plan).
+
 ## [0.3.1] - 2026-12-09
 
 Small fixes from checking 0.3.0 on the live site.

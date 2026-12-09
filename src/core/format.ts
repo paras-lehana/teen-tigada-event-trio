@@ -57,6 +57,16 @@ export function countOf(count: number, noun: string): string {
 }
 
 /**
+ * A phrase after "a" or "an", picked by its first letter; enough for the event-type labels.
+ * @example
+ * withArticle('office party'); // 'an office party'
+ * withArticle('college fest'); // 'a college fest'
+ */
+export function withArticle(phrase: string): string {
+  return `${/^[aeiou]/i.test(phrase) ? 'an' : 'a'} ${phrase}`;
+}
+
+/**
  * How many days are left before the event, as a clause: today, one day, or several.
  * @example
  * daysLeftWords(0); // 'the event is today'
