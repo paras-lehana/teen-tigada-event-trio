@@ -8,11 +8,11 @@
  * per-request nonce, because the model must treat it as data. Boundary: strings only; the server
  * sends them and zod plus the guards judge every reply.
  */
+import { MINUTES_PER_HOUR } from '../dates.js';
 import { formatInr, formatPercent } from '../format.js';
 import { wrapUntrusted } from '../genai/prompt-boundary.js';
 import { type Prompt, buildPrompt, factsBlock } from '../genai/prompt.js';
 import { redactPii } from '../privacy/redact.js';
-import { MINUTES_PER_HOUR } from '../schemas/common.js';
 import {
   BUDGET_CATEGORIES,
   type EventDetails,

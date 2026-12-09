@@ -2,8 +2,8 @@
  * Shared planner test inputs.
  *
  * Responsibility: pinned inputs only (today's date, a base event per type) and small readers
- * (issue ids, a plan's total), so every expected figure in the planner suites is derived from the
- * tables and the code under test. Boundary: test code only.
+ * (issue ids, one issue by id), so every expected figure in the planner suites is derived from
+ * the tables and the code under test. Boundary: test code only.
  */
 import {
   EVENT_TYPES,
@@ -47,6 +47,6 @@ export function idsOf(issues: readonly ReviewIssue[]): string[] {
   return issues.map((issue) => issue.id);
 }
 
-export function totalOf(plan: EventPlan): number {
-  return plan.budget.reduce((sum, line) => sum + line.amount, 0);
+export function issueById(issues: readonly ReviewIssue[], id: string): ReviewIssue | undefined {
+  return issues.find((issue) => issue.id === id);
 }

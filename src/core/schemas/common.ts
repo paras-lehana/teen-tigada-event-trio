@@ -3,20 +3,16 @@
  *
  * Responsibility: the small zod building blocks every contract reuses, so a date or a free-text
  * field is validated and cleaned the same way in requests, responses and model outputs.
- * Boundary: primitives only; contracts live in the neighbouring files.
+ * Boundary: zod primitives only; contracts live in the neighbouring files, and the arithmetic on
+ * dates and clock times lives in core/dates.ts.
  */
 import { z } from 'zod';
-import { twoDigits } from '../dates.js';
 import { redactPii } from '../privacy/redact.js';
 import { sanitizeUserText } from '../text.js';
 import { MAX_ID_CHARS, MAX_LINE_CHARS, MAX_MODEL_ID_CHARS } from './limits.js';
 
 const ISO_DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const HHMM_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-
-export const HOURS_PER_DAY = 24;
-export const MINUTES_PER_HOUR = 60;
-export const MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
 
 /** An opaque, length-bounded id. */
 export const idSchema = z.string().trim().min(1).max(MAX_ID_CHARS);
@@ -43,27 +39,6 @@ export const isoDateSchema = z
 export const hhmmSchema = z
   .string()
   .regex(HHMM_PATTERN, { error: 'Use the HH:MM 24-hour format.' });
-
-/**
- * Minutes since midnight for a valid HH:MM string.
- * @example
- * minutesOfDay('07:30'); // 450
- */
-export function minutesOfDay(hhmm: string): number {
-  const [hours = '0', minutes = '0'] = hhmm.split(':');
-  return Number(hours) * MINUTES_PER_HOUR + Number(minutes);
-}
-
-/**
- * HH:MM for minutes since midnight (the inverse of `minutesOfDay`), wrapping past midnight.
- * @example
- * clockOf(450); // '07:30'
- * clockOf(1500); // '01:00'
- */
-export function clockOf(minutes: number): string {
-  const wrapped = ((Math.floor(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  return `${twoDigits(Math.floor(wrapped / MINUTES_PER_HOUR))}:${twoDigits(wrapped % MINUTES_PER_HOUR)}`;
-}
 
 /** One line of display text. */
 export const lineSchema = z.string().trim().min(1).max(MAX_LINE_CHARS);

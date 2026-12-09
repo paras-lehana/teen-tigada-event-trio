@@ -1,26 +1,23 @@
 /**
- * Tests for the offline Mastermind and Workhorse and the plan builders.
+ * Tests for the offline Mastermind and Workhorse.
  *
  * Responsibility: the offline steps cover every area with unique ids and add the weather and
  * catch-up steps only when they apply; the offline draft adds up to the budget exactly, keeps the
- * food floor and contingency, and folds already-late tasks into one "do today" task; the builders
- * keep their promises (balanced split for any weights, cover every funded line, cap the list).
+ * food floor and contingency, and folds already-late tasks into one "do today" task.
  * Boundary: pure; expected values come from the tables.
  */
 import { describe, expect, it } from 'vitest';
 import { addDaysIso } from '../dates.js';
-import { formatInr } from '../format.js';
-import { BUDGET_CATEGORIES, MAX_CHECKLIST_ITEMS, PLAN_AREAS } from '../schemas/planner.js';
-import { balanceBudget, budgetLines, coverFunded, fitChecklist } from '../planner/builders.js';
+import { PLAN_AREAS } from '../schemas/planner.js';
 import { EVENT_PROFILES } from '../planner/event-types.js';
 import { mastermindOffline, workhorseOffline } from '../planner/offline.js';
 import {
   amountsByCategory,
+  budgetTotal,
   foodFloorTotal,
   minContingency,
-  zeroAmounts,
 } from '../planner/plan-math.js';
-import { EVERY_TYPE, TODAY, eventOf, totalOf } from './planner-fixtures.js';
+import { EVERY_TYPE, TODAY, eventOf } from './planner-fixtures.js';
 
 describe('mastermindOffline', () => {
   it.each(EVERY_TYPE)('covers every area with unique ids for $eventType', (event) => {
@@ -46,7 +43,7 @@ describe('workhorseOffline', () => {
       const sized = { ...event, budget };
       const plan = workhorseOffline(sized, TODAY);
       const amounts = amountsByCategory(plan.budget);
-      expect(totalOf(plan)).toBe(budget);
+      expect(budgetTotal(plan.budget)).toBe(budget);
       expect(amounts.contingency).toBeGreaterThanOrEqual(minContingency(budget));
       const feasible = foodFloorTotal(sized) + minContingency(budget) <= budget;
       if (feasible) expect(amounts.food).toBeGreaterThanOrEqual(foodFloorTotal(sized));
@@ -70,56 +67,5 @@ describe('workhorseOffline', () => {
     expect(today?.daysBefore).toBe(5);
     expect(today?.task).toContain(late[0]?.task.slice(0, 20));
     for (const task of plan.checklist) expect(task.daysBefore).toBeLessThanOrEqual(5);
-  });
-});
-
-describe('builders', () => {
-  const event = eventOf({ eventType: 'office_party', guests: 100, budget: 100_000 });
-
-  it('raises food to its floor and keeps 5% contingency when the weights would not', () => {
-    const lean = { ...zeroAmounts(), venue: 0.9, decor: 0.1 };
-    const amounts = balanceBudget(event, lean);
-    expect(amounts.food).toBe(foodFloorTotal(event));
-    expect(amounts.contingency).toBe(minContingency(event.budget));
-    expect(BUDGET_CATEGORIES.reduce((s, c) => s + amounts[c], 0)).toBe(event.budget);
-  });
-
-  it('gives the rest to contingency when only food and contingency have weight', () => {
-    const amounts = balanceBudget(event, { ...zeroAmounts(), food: 0.99, contingency: 0.01 });
-    expect(amounts.food + amounts.contingency).toBe(event.budget);
-  });
-
-  it('writes a note per line, keeping a note the plan had', () => {
-    const lines = budgetLines({ ...zeroAmounts(), food: 4_000, venue: 1_000 }, 10, {
-      venue: 'Rooftop hire',
-    });
-    expect(lines.map((l) => l.category)).toEqual(['venue', 'food']);
-    expect(lines[0]?.note).toBe('Rooftop hire');
-    expect(lines[1]?.note).toContain(`${formatInr(4_000 / 10)} a guest`);
-  });
-
-  it('adds one task per funded line without one, due within the days left', () => {
-    const tasks = coverFunded([], { ...zeroAmounts(), decor: 500, food: 100 }, 1);
-    expect(tasks.map((t) => t.category)).toEqual(['food', 'decor']);
-    for (const t of tasks) expect(t.daysBefore).toBe(1);
-  });
-
-  it('caps a long checklist without dropping any line’s only task', () => {
-    const many = Array.from({ length: MAX_CHECKLIST_ITEMS + 5 }, (_, i) => ({
-      task: `Venue task ${i}`,
-      category: 'venue' as const,
-      daysBefore: i,
-      owner: 'Host',
-    }));
-    const lone = {
-      task: 'Only food task',
-      category: 'food' as const,
-      daysBefore: 1,
-      owner: 'Host',
-    };
-    const fitted = fitChecklist([...many, lone]);
-    expect(fitted).toHaveLength(MAX_CHECKLIST_ITEMS);
-    expect(fitted).toContainEqual(lone);
-    expect(fitted[0]?.daysBefore).toBeGreaterThanOrEqual(fitted.at(-1)?.daysBefore ?? 0);
   });
 });

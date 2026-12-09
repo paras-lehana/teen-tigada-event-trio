@@ -8,6 +8,7 @@
  */
 import {
   guardMastermind,
+  guardModelRisks,
   guardWorkhorseDraft,
   guardWorkhorseFix,
 } from '../../core/planner/guards.js';
@@ -22,7 +23,6 @@ import {
   workhorsePrompt,
 } from '../../core/planner/prompts.js';
 import { repairPlan } from '../../core/planner/repair.js';
-import { guardModelRisks } from '../../core/planner/risks.js';
 import {
   type EventPlan,
   type MastermindOutput,

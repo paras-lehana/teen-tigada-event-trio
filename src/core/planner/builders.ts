@@ -17,15 +17,17 @@ import {
   MAX_PLAN_TEXT_CHARS,
 } from '../schemas/planner.js';
 import { clipText } from '../text.js';
+import { uncoveredCategories } from './checks-checklist.js';
 import { type BudgetWeights, CATEGORY_LABELS, CATEGORY_NOTES } from './event-types.js';
-import { foodFloorTotal, minContingency, splitByWeights } from './plan-math.js';
-
-type Amounts = Record<BudgetCategory, number>;
+import { type BudgetAmounts, foodFloorTotal, minContingency, splitByWeights } from './plan-math.js';
 
 /** A task added for an uncovered budget line is due within this many days (or today if sooner). */
 const COVER_TASK_DAYS_BEFORE = 3;
 /** Who owns a task the planner adds itself: the person organising the event. */
 export const DEFAULT_OWNER = 'Host';
+
+/** A note per budget line, for the lines whose note a plan already had. */
+export type BudgetNotes = Partial<Record<BudgetCategory, string>>;
 
 /**
  * The budget split by `weights`, adjusted so food reaches its floor and contingency keeps 5%
@@ -37,7 +39,7 @@ export const DEFAULT_OWNER = 'Host';
 export function balanceBudget(
   event: Pick<EventDetails, 'eventType' | 'guests' | 'budget'>,
   weights: BudgetWeights,
-): Amounts {
+): BudgetAmounts {
   const plain = splitByWeights(event.budget, weights);
   const reserve = minContingency(event.budget);
   const floor = foodFloorTotal(event);
@@ -59,9 +61,9 @@ export function balanceBudget(
  * budgetLines(amounts, 40, {}); // [{ category: 'venue', amount: …, note: 'Hall or ground hire…' }, …]
  */
 export function budgetLines(
-  amounts: Readonly<Amounts>,
+  amounts: Readonly<BudgetAmounts>,
   guests: number,
-  notes: Partial<Record<BudgetCategory, string>>,
+  notes: BudgetNotes,
 ): BudgetLine[] {
   return BUDGET_CATEGORIES.filter((category) => amounts[category] > 0).map((category) => {
     const usual =
@@ -89,21 +91,18 @@ export function clampTasks(items: readonly ChecklistItem[], daysLeft: number): C
  */
 export function coverFunded(
   items: readonly ChecklistItem[],
-  amounts: Readonly<Amounts>,
+  amounts: Readonly<BudgetAmounts>,
   daysLeft: number,
 ): ChecklistItem[] {
-  const covered = new Set(items.map((item) => item.category));
-  const added = BUDGET_CATEGORIES.filter((c) => amounts[c] > 0 && !covered.has(c)).map(
-    (category): ChecklistItem => ({
-      task: clipText(
-        `Book and pay for the ${CATEGORY_LABELS[category]}: ${CATEGORY_NOTES[category]}`,
-        MAX_PLAN_TEXT_CHARS,
-      ),
-      category,
-      daysBefore: Math.min(COVER_TASK_DAYS_BEFORE, daysLeft),
-      owner: DEFAULT_OWNER,
-    }),
-  );
+  const added = uncoveredCategories(items, amounts).map((category): ChecklistItem => ({
+    task: clipText(
+      `Book and pay for the ${CATEGORY_LABELS[category]}: ${CATEGORY_NOTES[category]}`,
+      MAX_PLAN_TEXT_CHARS,
+    ),
+    category,
+    daysBefore: Math.min(COVER_TASK_DAYS_BEFORE, daysLeft),
+    owner: DEFAULT_OWNER,
+  }));
   return [...items, ...added];
 }
 

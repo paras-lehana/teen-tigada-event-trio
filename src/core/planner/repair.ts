@@ -8,7 +8,7 @@
  * soft risk the model raised. Boundary: pure; it re-runs the rules itself rather than trusting
  * the issue list it is handed, so the result converges even if that list is stale or incomplete.
  */
-import { minutesOfDay } from '../schemas/common.js';
+import { minutesOfDay } from '../dates.js';
 import {
   type BudgetCategory,
   type ChecklistItem,
@@ -21,6 +21,7 @@ import {
 } from '../schemas/planner.js';
 import { clipText } from '../text.js';
 import {
+  type BudgetNotes,
   DEFAULT_OWNER,
   balanceBudget,
   budgetLines,
@@ -63,7 +64,7 @@ function repairBudget(event: EventDetails, plan: EventPlan): EventPlan['budget']
   const own = amountsByCategory(plan.budget);
   // The plan's own proportions are kept; a plan with no money at all takes the usual weights.
   const weights = budgetTotal(plan.budget) > 0 ? own : EVENT_PROFILES[event.eventType].weights;
-  const notes: Partial<Record<BudgetCategory, string>> = {};
+  const notes: BudgetNotes = {};
   for (const line of plan.budget) notes[line.category] ??= line.note;
   return budgetLines(balanceBudget(event, weights), event.guests, notes);
 }

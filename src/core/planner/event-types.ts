@@ -3,11 +3,14 @@
  *
  * Responsibility: one profile per `EventType` (label, usual start, schedule template, budget
  * weights, a food floor per guest, how many days of planning it needs and a checklist template),
- * plus reader labels for the budget lines. The planner's breadth lives here as data, so a new
- * event type is one table row and a missing one is a compile error.
+ * plus reader labels for the budget lines (the event types' labels are in event-type-labels.ts).
+ * The planner's breadth lives here as data, so a new event type is one table row and a missing
+ * one is a compile error.
  * Boundary: data only; the rules that judge a plan read these figures, they never restate them.
  */
-import type { BudgetCategory, EventType } from '../schemas/planner.js';
+import type { BudgetCategory, ChecklistItem, EventType } from '../schemas/planner.js';
+import type { BudgetAmounts } from './plan-math.js';
+import { EVENT_TYPE_LABELS } from './event-type-labels.js';
 
 /** One block of a usual event day, laid out back to back from the start time. */
 export interface ScheduleBlock {
@@ -17,15 +20,10 @@ export interface ScheduleBlock {
 }
 
 /** One usual task, due `daysBefore` days ahead of the event. */
-export interface TaskTemplate {
-  readonly task: string;
-  readonly category: BudgetCategory;
-  readonly daysBefore: number;
-  readonly owner: string;
-}
+export type TaskTemplate = Readonly<ChecklistItem>;
 
 /** Share of the budget per line; every row sums to 1. */
-export type BudgetWeights = Readonly<Record<BudgetCategory, number>>;
+export type BudgetWeights = Readonly<BudgetAmounts>;
 
 export interface EventProfile {
   readonly label: string;
@@ -58,8 +56,10 @@ function task(text: string, category: BudgetCategory, days: number, owner: strin
   return { task: text, category, daysBefore: days, owner };
 }
 
-function profile(spec: Omit<EventProfile, 'durationMinutes'>): EventProfile {
-  return { ...spec, durationMinutes: spec.blocks.reduce((sum, b) => sum + b.minutes, 0) };
+type ProfileSpec = Omit<EventProfile, 'label' | 'durationMinutes'>;
+function profile(type: EventType, spec: ProfileSpec): EventProfile {
+  const durationMinutes = spec.blocks.reduce((sum, b) => sum + b.minutes, 0);
+  return { label: EVENT_TYPE_LABELS[type], ...spec, durationMinutes };
 }
 
 /** How a budget line reads in a sentence. */
@@ -90,8 +90,7 @@ export const CATEGORY_NOTES: Readonly<Record<BudgetCategory, string>> = {
  * buffet (₹400). Contingency is 8% everywhere, above the 5% the rules demand.
  */
 export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
-  college_fest: profile({
-    label: 'College fest',
+  college_fest: profile('college_fest', {
     usualStart: '10:00',
     foodFloorPerGuest: 150,
     minLeadDays: 30,
@@ -121,8 +120,7 @@ export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
       task('Final run-through with all event heads', 'logistics', 1, 'Fest secretary'),
     ],
   }),
-  workshop: profile({
-    label: 'Workshop',
+  workshop: profile('workshop', {
     usualStart: '10:00',
     foodFloorPerGuest: 300,
     minLeadDays: 7,
@@ -147,8 +145,7 @@ export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
       task('Test the projector, mics and extension boards', 'logistics', 0, 'Volunteer lead'),
     ],
   }),
-  birthday_party: profile({
-    label: 'Birthday party',
+  birthday_party: profile('birthday_party', {
     usualStart: '18:30',
     foodFloorPerGuest: 250,
     minLeadDays: 7,
@@ -171,8 +168,7 @@ export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
       task('Decorate and set up the music', 'decor', 0, 'Family helpers'),
     ],
   }),
-  meetup: profile({
-    label: 'Meetup',
+  meetup: profile('meetup', {
     usualStart: '17:30',
     foodFloorPerGuest: 200,
     minLeadDays: 10,
@@ -195,8 +191,7 @@ export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
       task('Test the projector, mic and live stream', 'logistics', 0, 'Volunteer lead'),
     ],
   }),
-  office_party: profile({
-    label: 'Office party',
+  office_party: profile('office_party', {
     usualStart: '18:30',
     foodFloorPerGuest: 400,
     minLeadDays: 14,
@@ -220,8 +215,7 @@ export const EVENT_PROFILES: Readonly<Record<EventType, EventProfile>> = {
       task('Share the agenda and dress code with staff', 'logistics', 2, 'HR lead'),
     ],
   }),
-  family_function: profile({
-    label: 'Family function',
+  family_function: profile('family_function', {
     usualStart: '11:00',
     foodFloorPerGuest: 350,
     minLeadDays: 21,

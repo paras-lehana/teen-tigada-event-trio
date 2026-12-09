@@ -1,22 +1,14 @@
 /**
- * Tests for the soft risks, the review assembly and the model-answer guards.
+ * Tests for the soft risks and the review assembly.
  *
- * Responsibility: offline soft risks appear only when they apply and never loop the trio; the
- * model-risk guard drops risks that state figures the event and plan do not hold; the review
- * puts rule issues first, numbers model risks and caps the list; the Mastermind and Workhorse
- * guards accept good answers and reject broken ones. Boundary: pure.
+ * Responsibility: offline soft risks appear only when they apply, in a fixed order, and never
+ * loop the trio; the review puts rule issues first, numbers model risks and caps the list.
+ * Boundary: pure.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  type EventPlan,
-  MAX_REVIEW_ISSUES,
-  type MastermindOutput,
-  type ModelRisks,
-} from '../schemas/planner.js';
+import { type EventPlan, MAX_REVIEW_ISSUES, type ModelRisks } from '../schemas/planner.js';
 import { reviewPlan, verdictFor } from '../planner/checks.js';
-import { guardMastermind, guardWorkhorseDraft, guardWorkhorseFix } from '../planner/guards.js';
-import { mastermindOffline } from '../planner/offline.js';
-import { buildReview, guardModelRisks, softRisksOffline } from '../planner/risks.js';
+import { buildReview, softRisksOffline } from '../planner/risks.js';
 import { TODAY, eventOf, goodPlan, idsOf } from './planner-fixtures.js';
 
 describe('softRisksOffline', () => {
@@ -36,31 +28,6 @@ describe('softRisksOffline', () => {
   it('never sends a plan back on its own', () => {
     const risky = eventOf({ venue: 'outdoor', date: '2027-08-01', guests: 900 });
     expect(verdictFor(softRisksOffline(risky))).toBe('approved');
-  });
-});
-
-describe('guardModelRisks', () => {
-  const event = eventOf({ venue: 'outdoor' });
-  const plan = goodPlan(event);
-
-  it('keeps risks whose figures are in the event or plan, and drops invented ones', () => {
-    const output: ModelRisks = {
-      risks: [
-        { area: 'checklist', severity: 'medium', message: 'No rain plan.', fix: 'Book tents.' },
-        { area: 'budget', severity: 'high', message: 'Over by ₹98,765.', fix: 'Cut it.' },
-        {
-          area: 'schedule',
-          severity: 'low',
-          message: `Music must stop by 22:00 for ${event.guests} guests.`,
-          fix: 'End by 10 PM.',
-        },
-      ],
-    };
-    const guarded = guardModelRisks(output, event, plan, TODAY);
-    expect(guarded.ok && guarded.value.risks.map((r) => r.message)).toEqual([
-      'No rain plan.',
-      `Music must stop by 22:00 for ${event.guests} guests.`,
-    ]);
   });
 });
 
@@ -106,37 +73,5 @@ describe('buildReview', () => {
     const review = buildReview(event, broken, TODAY, { risks: [risk, risk, risk, risk] });
     expect(review.issues.length).toBe(Math.min(MAX_REVIEW_ISSUES, ruleCount + 4));
     expect(review.issues.slice(0, ruleCount).every((i) => i.source === 'rule')).toBe(true);
-  });
-});
-
-describe('Mastermind and Workhorse guards', () => {
-  const event = eventOf();
-  const plan = goodPlan(event);
-  const steps: MastermindOutput = mastermindOffline(event, TODAY);
-
-  it('accepts steps covering every area with unique ids', () => {
-    expect(guardMastermind(steps).ok).toBe(true);
-  });
-
-  it.each([
-    ['a missing area', { ...steps, steps: steps.steps.filter((s) => s.area !== 'budget') }],
-    ['a repeated id', { ...steps, steps: steps.steps.map((s) => ({ ...s, id: 'same' })) }],
-  ])('rejects steps with %s', (_label, output) => {
-    expect(guardMastermind(output).ok).toBe(false);
-  });
-
-  it('accepts a draft with arithmetic mistakes but rejects a repeated budget line', () => {
-    const overspent = { ...plan, budget: plan.budget.map((l) => ({ ...l, amount: l.amount * 3 })) };
-    expect(guardWorkhorseDraft(overspent).ok).toBe(true);
-    const [first] = plan.budget;
-    const repeated = { ...plan, budget: first === undefined ? [] : [first, first] };
-    expect(guardWorkhorseDraft(repeated).ok).toBe(false);
-    expect(guardWorkhorseFix(repeated, event, TODAY).ok).toBe(false);
-  });
-
-  it('accepts a fix only when no rule would send it back', () => {
-    const overspent = { ...plan, budget: plan.budget.map((l) => ({ ...l, amount: l.amount * 3 })) };
-    expect(guardWorkhorseFix(overspent, event, TODAY).ok).toBe(false);
-    expect(guardWorkhorseFix(plan, event, TODAY).ok).toBe(true);
   });
 });

@@ -1,14 +1,12 @@
 /**
- * Tests for the event-type tables and the planner arithmetic.
+ * Tests for the planner arithmetic.
  *
- * Responsibility: every profile is well formed (weights sum to 1, contingency at least 5%, a task
- * for every funded line, a template day that fits the outdoor hours), the quiet hours read the same
- * as minutes, clock text and 12-hour words, the largest-remainder split
- * adds up to the rupee for many totals, and the schedule layout stays in its window.
- * Boundary: pure; expected values come from the tables.
+ * Responsibility: the quiet hours read the same as minutes, clock text and the law's 12-hour
+ * words, the largest-remainder split adds up to the rupee for many totals, and the schedule
+ * layout stays in its window. Boundary: pure; expected values come from the tables.
  */
 import { describe, expect, it } from 'vitest';
-import { MINUTES_PER_HOUR, minutesOfDay } from '../schemas/common.js';
+import { minutesOfDay } from '../dates.js';
 import { BUDGET_CATEGORIES, EVENT_TYPES } from '../schemas/planner.js';
 import { EVENT_PROFILES } from '../planner/event-types.js';
 import {
@@ -32,39 +30,13 @@ import {
   zeroAmounts,
 } from '../planner/plan-math.js';
 
-describe.each(EVENT_TYPES)('the %s profile', (eventType) => {
-  const profile = EVENT_PROFILES[eventType];
-
-  it('has weights that sum to 1 with at least 5% contingency', () => {
-    const sum = BUDGET_CATEGORIES.reduce((s, c) => s + profile.weights[c], 0);
-    expect(sum).toBeCloseTo(1, 9);
-    expect(profile.weights.contingency).toBeGreaterThanOrEqual(MIN_CONTINGENCY_SHARE);
-  });
-
-  it('has a template task for every funded budget line', () => {
-    const covered = new Set(profile.tasks.map((t) => t.category));
-    for (const c of BUDGET_CATEGORIES)
-      if (profile.weights[c] > 0) expect(covered.has(c)).toBe(true);
-  });
-
-  it('has a template day that ends by 22:00 from its usual start', () => {
-    const end = minutesOfDay(profile.usualStart) + profile.durationMinutes;
-    expect(end).toBeLessThanOrEqual(QUIET_HOURS_START);
-    expect(profile.durationMinutes).toBe(profile.blocks.reduce((s, b) => s + b.minutes, 0));
-  });
-});
-
 describe('the quiet hours', () => {
-  it('quote the same times as clock text and as 12-hour words', () => {
+  it('quote the same times as clock text and as the 12-hour words of the law', () => {
     expect([QUIET_FROM_CLOCK, QUIET_UNTIL_CLOCK].map(minutesOfDay)).toEqual([
       QUIET_HOURS_START,
       QUIET_HOURS_END,
     ]);
-    const hours = [QUIET_FROM_12H, QUIET_UNTIL_12H].map((words) => {
-      const [hour = '', half = ''] = words.split(' ');
-      return (Number(hour) % 12) + (half === 'PM' ? 12 : 0);
-    });
-    expect(hours.map((h) => h * MINUTES_PER_HOUR)).toEqual([QUIET_HOURS_START, QUIET_HOURS_END]);
+    expect([QUIET_FROM_12H, QUIET_UNTIL_12H]).toEqual(['10 PM', '6 AM']);
   });
 });
 

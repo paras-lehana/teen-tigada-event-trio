@@ -7,8 +7,14 @@
  * back-to-back schedule layout that stays inside the allowed hours. Boundary: pure; today's date
  * is passed in, and nothing here decides whether a plan is good (checks.ts does).
  */
-import { MS_PER_DAY } from '../dates.js';
-import { MINUTES_PER_DAY, MINUTES_PER_HOUR, clockOf, minutesOfDay } from '../schemas/common.js';
+import {
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  clockOf,
+  daysBetween,
+  minutesOfDay,
+  twelveHourClock,
+} from '../dates.js';
 import {
   BUDGET_CATEGORIES,
   type BudgetCategory,
@@ -18,6 +24,9 @@ import {
   type VenueKind,
 } from '../schemas/planner.js';
 import { type BudgetWeights, EVENT_PROFILES, type ScheduleBlock } from './event-types.js';
+
+/** One figure per budget line: whole rupees in a plan's amounts, shares in a weights row. */
+export type BudgetAmounts = Record<BudgetCategory, number>;
 
 /** The usual planning buffer for surprises (extra guests, price rises): at least 5% of the budget. */
 export const MIN_CONTINGENCY_SHARE = 0.05;
@@ -30,9 +39,9 @@ export const QUIET_HOURS_END = 6 * MINUTES_PER_HOUR;
 /** The quiet hours as the 24-hour clock times the prompts and rule messages quote. */
 export const QUIET_FROM_CLOCK = clockOf(QUIET_HOURS_START);
 export const QUIET_UNTIL_CLOCK = clockOf(QUIET_HOURS_END);
-/** The same two times in 12-hour words; they must agree with QUIET_HOURS_START and _END. */
-export const QUIET_FROM_12H = '10 PM';
-export const QUIET_UNTIL_12H = '6 AM';
+/** The same two times in 12-hour words, as the law and the rule messages state them. */
+export const QUIET_FROM_12H = twelveHourClock(QUIET_HOURS_START);
+export const QUIET_UNTIL_12H = twelveHourClock(QUIET_HOURS_END);
 /** Longer than 14 hours, volunteers, vendors and guests run out: the day should be split. */
 export const MAX_EVENT_MINUTES = 14 * MINUTES_PER_HOUR;
 /** Each block keeps at least this long before scaling, so no block shrinks to nothing. */
@@ -48,10 +57,7 @@ export const DEFAULT_BLOCK_MINUTES = 30;
  * daysLeft('2026-12-09', '2026-12-25'); // 16
  */
 export function daysLeft(today: string, date: string): number {
-  const days = Math.round(
-    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / MS_PER_DAY,
-  );
-  return Math.max(0, days);
+  return Math.max(0, daysBetween(today, date));
 }
 
 /**
@@ -77,7 +83,7 @@ export function foodFloorTotal(event: Pick<EventDetails, 'eventType' | 'guests'>
  * @example
  * zeroAmounts().food; // 0
  */
-export function zeroAmounts(): Record<BudgetCategory, number> {
+export function zeroAmounts(): BudgetAmounts {
   return {
     venue: 0,
     food: 0,
@@ -94,7 +100,7 @@ export function zeroAmounts(): Record<BudgetCategory, number> {
  * @example
  * amountsByCategory([{ category: 'food', amount: 500, note: 'Lunch' }]).food; // 500
  */
-export function amountsByCategory(lines: readonly BudgetLine[]): Record<BudgetCategory, number> {
+export function amountsByCategory(lines: readonly BudgetLine[]): BudgetAmounts {
   const amounts = zeroAmounts();
   for (const line of lines) amounts[line.category] += line.amount;
   return amounts;
@@ -117,10 +123,7 @@ export function budgetTotal(lines: readonly BudgetLine[]): number {
  * @example
  * splitByWeights(10, { ...zeroAmounts(), food: 1, venue: 1, decor: 1 }); // venue 4, food 3, decor 3
  */
-export function splitByWeights(
-  total: number,
-  weights: BudgetWeights,
-): Record<BudgetCategory, number> {
+export function splitByWeights(total: number, weights: BudgetWeights): BudgetAmounts {
   const amounts = zeroAmounts();
   const weightSum = BUDGET_CATEGORIES.reduce((sum, category) => sum + weights[category], 0);
   if (weightSum <= 0) return { ...amounts, contingency: total };

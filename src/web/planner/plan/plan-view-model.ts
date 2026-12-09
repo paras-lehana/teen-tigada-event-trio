@@ -8,13 +8,13 @@
  * live elsewhere, who settles an issue is turns.ts's rule, rounding for display is core's
  * format.ts, and the planning rules' arithmetic stays in core/planner.
  */
+import { minutesOfDay } from '../../../core/dates.js';
 import {
   type BudgetLine,
   type EventPlan,
   type Review,
   type ReviewIssue,
   type ScheduleItem,
-  minutesOfDay,
 } from '../../../core/schemas/index.js';
 import { issuesFixedBy } from '../turns.js';
 

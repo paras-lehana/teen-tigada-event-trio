@@ -9,7 +9,6 @@
  */
 import type {
   BudgetCategory,
-  EventType,
   IssueSeverity,
   IssueSource,
   PlanArea,
@@ -17,14 +16,7 @@ import type {
   VenueKind,
 } from '../../core/schemas/index.js';
 
-export const EVENT_TYPE_LABELS: Readonly<Record<EventType, string>> = {
-  college_fest: 'College fest',
-  workshop: 'Workshop',
-  birthday_party: 'Birthday party',
-  meetup: 'Meetup',
-  office_party: 'Office party',
-  family_function: 'Family function',
-};
+export { EVENT_TYPE_LABELS } from '../../core/planner/event-type-labels.js';
 
 export const VENUE_LABELS: Readonly<Record<VenueKind, string>> = {
   indoor: 'Indoor',

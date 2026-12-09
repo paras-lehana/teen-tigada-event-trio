@@ -7,8 +7,8 @@
  * to 6 AM). Boundary: pure rules over a `RuleContext`; times are same-day HH:MM, so a block that
  * crosses midnight counts as ending before it starts.
  */
+import { MINUTES_PER_HOUR, minutesOfDay } from '../dates.js';
 import { roundTo } from '../format.js';
-import { MINUTES_PER_HOUR, minutesOfDay } from '../schemas/common.js';
 import type { ScheduleItem } from '../schemas/planner.js';
 import {
   MAX_EVENT_MINUTES,

@@ -1,20 +1,16 @@
 /**
  * Tests for schemas/common.ts: ids, dates, clock times, display lines and user-typed text.
  *
- * Responsibility: real dates only (no 31 February), 24-hour clock times, clock arithmetic that
- * round-trips and wraps past midnight, and a user text field that leaves the schema trimmed,
- * stripped of hidden characters and PII-redacted, rejecting a value empty after cleaning.
- * Boundary: pure.
+ * Responsibility: real dates only (no 31 February), 24-hour clock times, and a user text field
+ * that leaves the schema trimmed, stripped of hidden characters and PII-redacted, rejecting a
+ * value empty after cleaning. Boundary: pure; the clock arithmetic is tested with dates.ts.
  */
 import { describe, expect, it } from 'vitest';
 import {
-  MINUTES_PER_DAY,
-  clockOf,
   hhmmSchema,
   idSchema,
   isoDateSchema,
   lineSchema,
-  minutesOfDay,
   modelIdSchema,
   userTextFieldSchema,
 } from '../schemas/common.js';
@@ -37,7 +33,7 @@ describe('isoDateSchema', () => {
   ])('%s is valid: %s', (date, expected) => expect(valid(isoDateSchema, date)).toBe(expected));
 });
 
-describe('hhmmSchema and clock arithmetic', () => {
+describe('hhmmSchema', () => {
   it.each([
     ['00:00', true],
     ['23:59', true],
@@ -45,17 +41,6 @@ describe('hhmmSchema and clock arithmetic', () => {
     ['7:30', false],
     ['12:60', false],
   ])('%s is valid: %s', (time, expected) => expect(valid(hhmmSchema, time)).toBe(expected));
-
-  it.each([0, 5, 450, 735, MINUTES_PER_DAY - 1])('%i minutes round-trips', (minutes) =>
-    expect(minutesOfDay(clockOf(minutes))).toBe(minutes),
-  );
-
-  it.each([
-    [450, '07:30'],
-    [MINUTES_PER_DAY + 60, '01:00'],
-    [-30, '23:30'],
-    [90.7, '01:30'],
-  ])('clockOf(%d) is %s', (minutes, expected) => expect(clockOf(minutes)).toBe(expected));
 });
 
 describe('bounded strings', () => {

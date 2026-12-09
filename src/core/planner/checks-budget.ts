@@ -7,8 +7,9 @@
  * for the event type). Boundary: pure rules over a `RuleContext`; they report, never repair.
  */
 import { formatInr, formatPercent } from '../format.js';
+import type { EventDetails } from '../schemas/planner.js';
 import { MIN_CONTINGENCY_SHARE, foodFloorTotal, minContingency } from './plan-math.js';
-import { type Rule, type RuleContext, ruleIssue } from './rule-issue.js';
+import { type Rule, ruleIssue } from './rule-issue.js';
 
 /** Suggested budgets are rounded up to the next ₹100, a figure a person can act on. */
 const SUGGESTION_STEP_INR = 100;
@@ -18,8 +19,9 @@ const SUGGESTION_STEP_INR = 100;
  * @example
  * budgetTooSmall({ eventType: 'office_party', guests: 100, budget: 1_000 }); // true
  */
-export function budgetTooSmall(context: Pick<RuleContext, 'event'>): boolean {
-  const { event } = context;
+export function budgetTooSmall(
+  event: Pick<EventDetails, 'eventType' | 'guests' | 'budget'>,
+): boolean {
   return foodFloorTotal(event) + minContingency(event.budget) > event.budget;
 }
 
@@ -62,9 +64,8 @@ const contingencyRule: Rule = ({ event, amounts }) => {
   });
 };
 
-const tooSmallRule: Rule = (context) => {
-  if (!budgetTooSmall(context)) return undefined;
-  const { event, profile } = context;
+const tooSmallRule: Rule = ({ event, profile }) => {
+  if (!budgetTooSmall(event)) return undefined;
   const needed = foodFloorTotal(event) / (1 - MIN_CONTINGENCY_SHARE);
   const suggestion = Math.ceil(needed / SUGGESTION_STEP_INR) * SUGGESTION_STEP_INR;
   return ruleIssue({
@@ -77,11 +78,10 @@ const tooSmallRule: Rule = (context) => {
   });
 };
 
-const foodRule: Rule = (context) => {
-  const { event, amounts, profile } = context;
+const foodRule: Rule = ({ event, amounts, profile }) => {
   const floor = foodFloorTotal(event);
   // When even the whole budget cannot reach the floor, the user's issue above says so instead.
-  if (amounts.food >= floor || budgetTooSmall(context)) return undefined;
+  if (amounts.food >= floor || budgetTooSmall(event)) return undefined;
   return ruleIssue({
     id: 'budget-food',
     area: 'budget',

@@ -7,7 +7,6 @@
  * themselves live in the checks files.
  */
 import {
-  type BudgetCategory,
   type EventDetails,
   type EventPlan,
   MAX_PLAN_TEXT_CHARS,
@@ -15,7 +14,7 @@ import {
 } from '../schemas/planner.js';
 import { clipText } from '../text.js';
 import { EVENT_PROFILES, type EventProfile } from './event-types.js';
-import { amountsByCategory, budgetTotal, daysLeft } from './plan-math.js';
+import { type BudgetAmounts, amountsByCategory, budgetTotal, daysLeft } from './plan-math.js';
 
 /** What a rule is given: the user's event, the plan under review and India's date today. */
 export interface PlanContext {
@@ -28,7 +27,7 @@ export interface PlanContext {
 export interface RuleContext extends PlanContext {
   readonly profile: EventProfile;
   readonly daysLeft: number;
-  readonly amounts: Readonly<Record<BudgetCategory, number>>;
+  readonly amounts: Readonly<BudgetAmounts>;
   readonly total: number;
 }
 
