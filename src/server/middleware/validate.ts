@@ -1,12 +1,12 @@
 /**
  * Request validation against the shared core zod schemas.
  *
- * Responsibility: reject a malformed body, query or route parameter with a 400 envelope before
- * any handler runs, and hand the handler a typed, already cleaned value.
+ * Responsibility: reject a malformed JSON body with a 400 envelope before any handler runs, and
+ * hand the handler a typed, already cleaned value.
  * Boundary: messages come from issue codes and schema paths only; input is never echoed, because
  * an error message is also a place where injected text could reach the page or a log.
  */
-import type { Request, RequestHandler, Response } from 'express';
+import type { RequestHandler, Response } from 'express';
 import type { z } from 'zod';
 import { appError } from '../../core/errors.js';
 import { clipText } from '../../core/text.js';
@@ -29,8 +29,6 @@ const PHRASE_BY_CODE: Readonly<Record<string, string>> = {
   unrecognized_keys: 'contains fields that are not allowed',
 };
 
-type Source = 'body' | 'query' | 'params';
-
 /**
  * One short, input-free sentence for the first few issues.
  * @example
@@ -48,19 +46,17 @@ export function describeIssues(issues: z.ZodError['issues']): string {
 }
 
 /**
- * Validates `req[source]` with `schema`, then calls `handle` with the parsed value (the raw
- * request comes last, for the rare handler that must count what the schema cleaned away).
+ * Validates the JSON body with `schema`, then calls `handle` with the parsed value.
  * @example
- * router.post('/trio/mastermind', validate(mastermindRequestSchema, handler));
+ * router.post(TRIO_ROUTES.mastermind, ...aiGuards, validate(mastermindRequestSchema, handler));
  */
 export function validate<S extends z.ZodType>(
   schema: S,
-  handle: (value: z.output<S>, res: Response, req: Request) => Promise<void> | void,
-  source: Source = 'body',
+  handle: (value: z.output<S>, res: Response) => Promise<void> | void,
 ): RequestHandler {
   return async (req, res) => {
-    const parsed = schema.safeParse(req[source]);
-    if (parsed.success) await handle(parsed.data, res, req);
+    const parsed = schema.safeParse(req.body);
+    if (parsed.success) await handle(parsed.data, res);
     else sendError(res, appError('VALIDATION_FAILED', describeIssues(parsed.error.issues)));
   };
 }

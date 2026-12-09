@@ -42,7 +42,7 @@ const headersOf = (req: Request): OriginHeaders => ({
  * Answers 403 FORBIDDEN to a request another site started.
  * @example
  * const aiGuards = [limiter(AI_REQUESTS_PER_MINUTE), requireSameOrigin]; // app.ts
- * router.post('/trio/mastermind', ...aiGuards, handler);
+ * router.post(TRIO_ROUTES.mastermind, ...aiGuards, handler);
  */
 export const requireSameOrigin: RequestHandler = (req, res, next) => {
   if (isCrossSite(headersOf(req))) {

@@ -61,7 +61,6 @@ export interface ModelAnswer<T> {
   readonly model: string;
   /** Wall time of the model call; absent for a cache hit. */
   readonly latencyMs?: number;
-  readonly cached: boolean;
 }
 
 export type LlmResult<T> = Result<ModelAnswer<T>, LlmFailure>;
@@ -104,7 +103,7 @@ export function failoverOrder(models: readonly string[], preferred: string | und
 }
 
 /** A promise that rejects when `signal` aborts, so a transport that ignores it cannot hang. */
-function abortion(signal: AbortSignal): Promise<never> {
+function rejectOnAbort(signal: AbortSignal): Promise<never> {
   return new Promise<never>((_resolve, reject) => {
     if (signal.aborted) reject(new Error('aborted'));
     signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
@@ -128,13 +127,44 @@ function judgeReply(reply: TransportReply): Result<string, AttemptFailure> {
   });
 }
 
+/** One model's validated reply, or why it gave none. Every attempt counts against its budget. */
+async function attemptModel(
+  options: Pick<LlmClientOptions, 'transport' | 'timeoutMs' | 'now' | 'budget'>,
+  model: string,
+  req: JsonRequest<unknown>,
+): Promise<Result<RawAnswer, AttemptFailure>> {
+  const { transport, timeoutMs, now, budget } = options;
+  budget.spend(model);
+  const startedAt = now();
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = req.signal === undefined ? timeout : AbortSignal.any([req.signal, timeout]);
+  const { system, user, maxOutputTokens } = req;
+  const call: ModelCall = { model, system, user, maxOutputTokens, signal };
+  let judged: Result<string, AttemptFailure>;
+  try {
+    judged = judgeReply(await Promise.race([transport(call), rejectOnAbort(signal)]));
+  } catch {
+    // A network failure or an abort has no status; only the timeout is named.
+    const reason = timeout.aborted ? 'upstream_timeout' : 'upstream_error';
+    return err({ retryable: true, reason, hint: timeout.aborted ? 'timeout' : 'no response' });
+  }
+  if (!judged.ok) {
+    if (judged.error.reason === 'daily_quota') budget.exhaust(model);
+    return judged;
+  }
+  // A reply that breaks the contract is worth another model's try.
+  const parsed = parseModelJson(judged.value, req.schema);
+  if (!parsed.ok) return err({ retryable: true, reason: 'upstream_error', hint: 'bad output' });
+  return ok({ text: judged.value, model, latencyMs: Math.max(0, now() - startedAt) });
+}
+
 /**
  * A failover client over `options.models`.
  * @example
  * const llm = createLlmClient({ transport, models: ['m1', 'm2'], timeoutMs: 25_000, now: Date.now, budget });
  */
 export function createLlmClient(options: LlmClientOptions): LlmClient {
-  const { transport, models, timeoutMs, now, budget } = options;
+  const { models, now, budget } = options;
   const cache = createLruCache<RawAnswer>({
     maxEntries: CACHE_MAX_ENTRIES,
     ttlMs: CACHE_TTL_MS,
@@ -143,35 +173,6 @@ export function createLlmClient(options: LlmClientOptions): LlmClient {
   const flights = createSingleFlight<Result<RawAnswer, LlmFailure>>();
   let preferred: string | undefined;
 
-  /** One model's validated reply, or why it gave none. Every attempt counts against its budget. */
-  const tryModel = async (
-    model: string,
-    req: JsonRequest<unknown>,
-  ): Promise<Result<RawAnswer, AttemptFailure>> => {
-    budget.spend(model);
-    const startedAt = now();
-    const timeout = AbortSignal.timeout(timeoutMs);
-    const signal = req.signal === undefined ? timeout : AbortSignal.any([req.signal, timeout]);
-    const { system, user, maxOutputTokens } = req;
-    const call: ModelCall = { model, system, user, maxOutputTokens, signal };
-    let judged: Result<string, AttemptFailure>;
-    try {
-      judged = judgeReply(await Promise.race([transport(call), abortion(signal)]));
-    } catch {
-      // A network failure or an abort has no status; only the timeout is named.
-      const reason = timeout.aborted ? 'upstream_timeout' : 'upstream_error';
-      return err({ retryable: true, reason, hint: timeout.aborted ? 'timeout' : 'no response' });
-    }
-    if (!judged.ok) {
-      if (judged.error.reason === 'daily_quota') budget.exhaust(model);
-      return judged;
-    }
-    // A reply that breaks the contract is worth another model's try.
-    const parsed = parseModelJson(judged.value, req.schema);
-    if (!parsed.ok) return err({ retryable: true, reason: 'upstream_error', hint: 'bad output' });
-    return ok({ text: judged.value, model, latencyMs: Math.max(0, now() - startedAt) });
-  };
-
   /** Tries each model in budget until one answers, one fails for good, or the client leaves. */
   const failOver = async (req: JsonRequest<unknown>): Promise<Result<RawAnswer, LlmFailure>> => {
     const order = failoverOrder(models, preferred).filter((model) => budget.available(model));
@@ -179,7 +180,7 @@ export function createLlmClient(options: LlmClientOptions): LlmClient {
     let last: LlmFailure = { reason: 'upstream_error', hint: 'no attempt made' };
     for (const model of order) {
       if (req.signal?.aborted === true) return err({ reason: 'client_gone', hint: 'client left' });
-      const outcome = await tryModel(model, req);
+      const outcome = await attemptModel(options, model, req);
       if (outcome.ok) {
         preferred = model;
         return outcome;
@@ -204,8 +205,8 @@ export function createLlmClient(options: LlmClientOptions): LlmClient {
     const { model, latencyMs } = raw.value;
     return ok(
       hit === undefined
-        ? { value: parsed.value, model, latencyMs, cached: false }
-        : { value: parsed.value, model, cached: true },
+        ? { value: parsed.value, model, latencyMs }
+        : { value: parsed.value, model },
     );
   };
 

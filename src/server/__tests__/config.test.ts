@@ -11,10 +11,10 @@ import {
   DEFAULT_DAILY_LIMIT,
   DEFAULT_LLM_MODELS,
   GEMINI_UPSTREAM_URL,
-  findPackageRoot,
   isGatewayOrigin,
   loadConfig,
 } from '../config.js';
+import { findPackageRoot } from '../package-manifest.js';
 import { AI_ENV, SECRETS } from './helpers.js';
 
 /** A folder with its own package.json, so the manifest the loader reads is known. */

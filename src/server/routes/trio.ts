@@ -17,6 +17,7 @@ import { buildReview } from '../../core/planner/risks.js';
 import {
   type AdvocateResponse,
   type MastermindResponse,
+  TRIO_ROUTES,
   type WorkhorseResponse,
   advocateRequestSchema,
   mastermindRequestSchema,
@@ -38,30 +39,35 @@ export interface TrioRouteDeps {
 /** A request schema whose body carries the event (every trio route's does). */
 type EventRequestSchema = z.ZodType<{ readonly event: { readonly date: string } }>;
 
-/**
- * Mounts one trio route: guards, validation, the past-date check, then `answer`.
- * @example
- * trioRoute(router, deps, '/trio/mastermind', mastermindRequestSchema, answer);
- */
-function trioRoute<S extends EventRequestSchema, R>(
-  router: Router,
-  deps: TrioRouteDeps,
+/** Mounts one trio route on the router it was bound to. */
+type MountTrioRoute = <S extends EventRequestSchema, R>(
   path: string,
   schema: S,
   answer: (input: z.output<S>, today: string, signal: AbortSignal) => Promise<R>,
-): void {
-  router.post(
-    path,
-    ...deps.aiGuards,
-    validate(schema, async (input, res) => {
-      const today = localDate(deps.now(), INDIA_TIME_ZONE);
-      if (isPastDate(input.event.date, today)) {
-        sendError(res, appError('VALIDATION_FAILED', PAST_DATE_MESSAGE));
-        return;
-      }
-      res.json(await answer(input, today, abortOnClose(res)));
-    }),
-  );
+) => void;
+
+/**
+ * Binds the router and deps once; each mount adds guards, validation, the past-date check, then
+ * `answer`.
+ * @example
+ * const mount = trioRouteMounter(router, deps);
+ * mount(TRIO_ROUTES.mastermind, mastermindRequestSchema, answer);
+ */
+function trioRouteMounter(router: Router, deps: TrioRouteDeps): MountTrioRoute {
+  return (path, schema, answer) => {
+    router.post(
+      path,
+      ...deps.aiGuards,
+      validate(schema, async (input, res) => {
+        const today = localDate(deps.now(), INDIA_TIME_ZONE);
+        if (isPastDate(input.event.date, today)) {
+          sendError(res, appError('VALIDATION_FAILED', PAST_DATE_MESSAGE));
+          return;
+        }
+        res.json(await answer(input, today, abortOnClose(res)));
+      }),
+    );
+  };
 }
 
 /**
@@ -71,36 +77,23 @@ function trioRoute<S extends EventRequestSchema, R>(
  */
 export function registerTrioRoutes(router: Router, deps: TrioRouteDeps): void {
   const { runner } = deps;
-  trioRoute(
-    router,
-    deps,
-    '/trio/mastermind',
-    mastermindRequestSchema,
-    async (input, today, signal) => {
-      const outcome = await runner.run(mastermindJob, { event: input.event, today }, signal);
-      return {
-        steps: outcome.output,
-        provenance: outcome.provenance,
-      } satisfies MastermindResponse;
-    },
-  );
+  const mount = trioRouteMounter(router, deps);
 
-  trioRoute(
-    router,
-    deps,
-    '/trio/workhorse',
-    workhorseRequestSchema,
-    async (input, today, signal) => {
-      const { event, steps, previous, issues = [] } = input;
-      const outcome =
-        previous === undefined
-          ? await runner.run(workhorseDraftJob, { event, steps, today }, signal)
-          : await runner.run(workhorseFixJob, { event, steps, previous, issues, today }, signal);
-      return { plan: outcome.output, provenance: outcome.provenance } satisfies WorkhorseResponse;
-    },
-  );
+  mount(TRIO_ROUTES.mastermind, mastermindRequestSchema, async (input, today, signal) => {
+    const outcome = await runner.run(mastermindJob, { event: input.event, today }, signal);
+    return { steps: outcome.output, provenance: outcome.provenance } satisfies MastermindResponse;
+  });
 
-  trioRoute(router, deps, '/trio/advocate', advocateRequestSchema, async (input, today, signal) => {
+  mount(TRIO_ROUTES.workhorse, workhorseRequestSchema, async (input, today, signal) => {
+    const { event, steps, previous, issues = [] } = input;
+    const outcome =
+      previous === undefined
+        ? await runner.run(workhorseDraftJob, { event, steps, today }, signal)
+        : await runner.run(workhorseFixJob, { event, steps, previous, issues, today }, signal);
+    return { plan: outcome.output, provenance: outcome.provenance } satisfies WorkhorseResponse;
+  });
+
+  mount(TRIO_ROUTES.advocate, advocateRequestSchema, async (input, today, signal) => {
     const { event, plan, round = 0 } = input;
     const outcome = await runner.run(advocateJob, { event, plan, today }, signal);
     // Only a model answer carries soft risks; when the offline twin answered, core's stand in.

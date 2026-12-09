@@ -11,6 +11,7 @@ import {
   type AdvocateResponse,
   type MastermindRequest,
   type MastermindResponse,
+  TRIO_ROUTES,
   type WorkhorseRequest,
   type WorkhorseResponse,
   advocateResponseSchema,
@@ -19,11 +20,14 @@ import {
 } from '../../core/schemas/index.js';
 import { type ApiResult, postJson } from '../lib/api.js';
 
-/** Relative, so the same build works on every host (same origin, no CORS). */
+/**
+ * Core's route names under the server's /api mount. Relative, so the same build works on every
+ * host (same origin, no CORS).
+ */
 export const TRIO_PATHS = {
-  mastermind: '/api/trio/mastermind',
-  workhorse: '/api/trio/workhorse',
-  advocate: '/api/trio/advocate',
+  mastermind: `/api${TRIO_ROUTES.mastermind}`,
+  workhorse: `/api${TRIO_ROUTES.workhorse}`,
+  advocate: `/api${TRIO_ROUTES.advocate}`,
 } as const;
 
 /**

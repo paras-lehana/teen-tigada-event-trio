@@ -53,12 +53,14 @@ export function createRateLimiter(options: RateLimitOptions): RequestHandler {
     sendError(res, appError('RATE_LIMITED'));
   };
 
+  const noRoomFor = (key: string): boolean => !buckets.has(key) && buckets.size >= maxBuckets;
+
   return (req, res, next) => {
     const at = now();
     if (at - lastSweep >= WINDOW_MS) sweep(at);
     const key = keyOf(req);
-    if (!buckets.has(key) && buckets.size >= maxBuckets) sweep(at);
-    if (!buckets.has(key) && buckets.size >= maxBuckets) {
+    if (noRoomFor(key)) sweep(at);
+    if (noRoomFor(key)) {
       // Known clients keep their buckets; only a new one waits for room.
       refuse(res, WINDOW_MS);
       return;

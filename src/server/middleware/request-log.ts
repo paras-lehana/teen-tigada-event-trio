@@ -6,8 +6,8 @@
  * Boundary: never logs bodies, query strings, raw paths or IP addresses; the clock is injected.
  */
 import type { Request, RequestHandler } from 'express';
+import { clientKeyOf } from '../http/client-ip.js';
 import type { Logger, LogSeverity } from '../logger.js';
-import { clientKeyOf } from './client-ip.js';
 import { REQUEST_ID_HEADER } from './request-id.js';
 
 const SERVER_ERROR = 500;

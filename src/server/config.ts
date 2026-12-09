@@ -3,14 +3,14 @@
  *
  * Responsibility: parse the environment into one typed, frozen config with safe defaults. The AI
  * gateway is switched on only when its URL and both keys are set; every number is range-checked
- * and a bad value throws at startup, so a misconfigured deploy fails instead of serving.
+ * and a bad value throws at startup, so a misconfigured deploy fails instead of serving. The app
+ * name and version come from package-manifest.ts.
  * Boundary: everything else receives the config as a parameter, so tests never touch the env.
  * Key values are kept for the gateway call only and never logged or returned by an endpoint.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { z } from 'zod';
+import { findPackageRoot, readPackageManifest } from './package-manifest.js';
 
 /** Google's OpenAI-compatible Gemini API endpoint (free tier); the only upstream allowed. */
 export const GEMINI_UPSTREAM_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
@@ -35,8 +35,6 @@ export const DEFAULT_DAILY_LIMIT = 450;
 const MAX_DAILY_LIMIT = 100_000;
 /** Cloudflare, then one or two reverse proxies; more hops than this is a misconfiguration. */
 const MAX_TRUST_PROXY_HOPS = 5;
-/** src/server and dist/node/server sit two and three folders below the package root. */
-const MAX_PACKAGE_DEPTH = 4;
 /** Model ids are short lowercase names such as gemini-3.5-flash-lite. */
 const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 
@@ -47,7 +45,7 @@ type NodeEnv = (typeof NODE_ENVS)[number];
  * The OpenAI-compatible `reasoning_effort` values Gemini accepts. Gemini 3 models think by
  * default; a lower effort can cut seconds from every answer. Unset: the field is not sent.
  */
-export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high'] as const;
+const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high'] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 /** The AI gateway, present only when every setting is complete. */
@@ -142,32 +140,6 @@ const envSchema = z.object({
 
 type Env = z.infer<typeof envSchema>;
 
-const packageSchema = z.object({ name: z.string().min(1), version: z.string().min(1) });
-
-/**
- * The nearest folder at or above `start` holding a package.json (the package root), so the same
- * code finds it from src/server under tsx and from dist/node/server after the build.
- * @example
- * findPackageRoot(fileURLToPath(new URL('.', import.meta.url)));
- */
-export function findPackageRoot(start: string): string {
-  let dir = start;
-  for (let level = 0; level < MAX_PACKAGE_DEPTH; level += 1) {
-    if (existsSync(join(dir, 'package.json'))) return dir;
-    dir = dirname(dir);
-  }
-  return start;
-}
-
-/** Name and version from the package manifest; a missing or odd manifest gives safe stand-ins. */
-function readPackage(root: string): z.infer<typeof packageSchema> {
-  const path = join(root, 'package.json');
-  if (!existsSync(path)) return { name: 'app', version: '0.0.0' };
-  const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const parsed = packageSchema.safeParse(raw);
-  return parsed.success ? parsed.data : { name: 'app', version: '0.0.0' };
-}
-
 /** The gateway settings when URL and both keys are present; otherwise AI stays off. */
 function llmFrom(env: Env, ref: string): LlmConfig | undefined {
   const { LLM_SERVICE_URL: url, LLM_SERVICE_KEY: key, LLM_UPSTREAM_KEY: upstreamKey } = env;
@@ -186,8 +158,6 @@ function llmFrom(env: Env, ref: string): LlmConfig | undefined {
   });
 }
 
-const MODULE_DIR = fileURLToPath(new URL('.', import.meta.url));
-
 /**
  * Parses the environment. Invalid numbers, URLs or model ids throw on purpose: a misconfigured
  * service should fail its deploy, not serve.
@@ -197,10 +167,10 @@ const MODULE_DIR = fileURLToPath(new URL('.', import.meta.url));
  */
 export function loadConfig(
   env: Readonly<Record<string, string | undefined>> = process.env,
-  packageRoot: string = findPackageRoot(MODULE_DIR),
+  packageRoot: string = findPackageRoot(),
 ): ServerConfig {
   const parsed = envSchema.parse(env);
-  const manifest = readPackage(packageRoot);
+  const manifest = readPackageManifest(packageRoot);
   return Object.freeze({
     port: parsed.PORT,
     nodeEnv: parsed.NODE_ENV,

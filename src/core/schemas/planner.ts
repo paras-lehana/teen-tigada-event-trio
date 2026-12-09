@@ -3,8 +3,9 @@
  *
  * Responsibility: one zod schema per hand-off in the trio (event details → Mastermind's steps →
  * Workhorse's plan → Devil's Advocate's review), shared by the server's validation, the model
- * output check and the web's API client. Boundary: shapes and limits only; the rules that judge a
- * plan live in `src/core/planner/`.
+ * output check and the web's API client, plus the route each agent answers on, which both sides
+ * read from here. Boundary: shapes, limits and route names only; the rules that judge a plan live
+ * in `src/core/planner/`.
  */
 import { z } from 'zod';
 import { provenanceSchema } from './api.js';
@@ -175,6 +176,13 @@ export const modelRisksSchema = z.object({
 export type ModelRisks = z.infer<typeof modelRisksSchema>;
 
 // The three routes. Each answer carries provenance: Gemini, or the agent's offline twin.
+
+/** Each agent's route below /api: the server mounts these and the web's client posts to them. */
+export const TRIO_ROUTES = {
+  mastermind: '/trio/mastermind',
+  workhorse: '/trio/workhorse',
+  advocate: '/trio/advocate',
+} as const;
 
 /** POST /api/trio/mastermind */
 export const mastermindRequestSchema = z.strictObject({ event: eventDetailsSchema });

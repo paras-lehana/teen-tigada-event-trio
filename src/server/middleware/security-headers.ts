@@ -1,12 +1,13 @@
 /**
- * Security headers for every response.
+ * Security-header middleware for every response.
  *
  * Responsibility: a strict Content-Security-Policy (same origin only: no inline scripts, styles
  * or handlers, no plugins, frames or workers, nobody may frame the app), cross-origin isolation
  * (COOP and CORP same-origin), HSTS with preload, nosniff, a strict referrer policy and a
  * Permissions-Policy that switches every powerful browser feature off.
- * Boundary: headers only; `x-powered-by` is disabled in app.ts. A product that needs a feature
- * (the microphone, say) widens exactly that one entry here, with a reason.
+ * Boundary: Express handlers that set headers only; `x-powered-by` is disabled in app.ts. A
+ * product that needs a feature (the microphone, say) widens exactly that one entry here, with a
+ * reason.
  */
 import type { RequestHandler } from 'express';
 import helmet from 'helmet';

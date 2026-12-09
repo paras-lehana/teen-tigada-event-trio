@@ -148,11 +148,11 @@ describe('time limits and disconnects', () => {
 });
 
 describe('cache', () => {
-  it('serves an equal key from the cache, marked cached, until it expires', async () => {
+  it('serves an equal key from the cache, without a latency, until it expires', async () => {
     const { llm, calls, clock } = setup({ m1: answer(GOOD) });
     await llm.generateJson(req('same'));
     const hit = await llm.generateJson(req('same'));
-    expect(hit.ok && hit.value).toEqual({ value: { answer: 'yes' }, model: 'm1', cached: true });
+    expect(hit.ok && hit.value).toEqual({ value: { answer: 'yes' }, model: 'm1' });
     clock.advance(31 * 60_000);
     await llm.generateJson(req('same'));
     expect(calls).toEqual(['m1', 'm1']);

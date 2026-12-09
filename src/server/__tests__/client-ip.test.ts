@@ -3,7 +3,7 @@
  * addresses unwrapped, IPv6 bucketed by /64.
  */
 import { describe, expect, it } from 'vitest';
-import { clientKey, ipv6Bucket, isCloudflareIp, unmapIp } from '../middleware/client-ip.js';
+import { clientKey, ipv6Bucket, isCloudflareIp, unmapIp } from '../http/client-ip.js';
 
 describe('clientKey', () => {
   it.each([

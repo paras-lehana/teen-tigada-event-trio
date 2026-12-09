@@ -37,6 +37,22 @@ const CORE_IMPORTS = {
   ),
 };
 
+/** The server never reaches into the browser bundle. */
+const SERVER_IMPORTS = {
+  patterns: [{ regex: INTO_WEB, message: 'src/server never imports src/web.' }],
+};
+
+/** The browser bundle talks to the server over HTTP only and has no Node built-ins. */
+const WEB_IMPORTS = {
+  patterns: [
+    { regex: INTO_SERVER, message: 'src/web never imports src/server: call /api.' },
+    { regex: NODE_BUILTIN, message: 'The browser bundle has no Node built-ins.' },
+  ],
+};
+
+/** Shown for both ways of reading the clock in core. */
+const CORE_CLOCK_MESSAGE = 'src/core has no clock: take the time as a parameter.';
+
 /**
  * Core has no clock, no randomness and no network: today's date and nonces are passed in.
  * Each entry is an AST selector and the reason shown when it matches.
@@ -44,11 +60,11 @@ const CORE_IMPORTS = {
 const CORE_PURITY = [
   {
     selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-    message: 'src/core has no clock: take the time as a parameter.',
+    message: CORE_CLOCK_MESSAGE,
   },
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-    message: 'src/core has no clock: take the time as a parameter.',
+    message: CORE_CLOCK_MESSAGE,
   },
   {
     selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
@@ -63,6 +79,12 @@ const CORE_PURITY = [
     message: 'src/core never reads the process: config arrives as a parameter.',
   },
 ];
+
+/** config.ts is the only process.env reader; everything else receives config as a parameter. */
+const SERVER_ENV_ACCESS = {
+  selector: "MemberExpression[object.name='process'][property.name='env']",
+  message: 'Only src/server/config.ts reads process.env; take config as a parameter.',
+};
 
 /** Strict CSP (`script-src 'self'; style-src 'self'`): no inline styles, scripts or raw HTML. */
 const WEB_MARKUP = [
@@ -164,27 +186,18 @@ export default defineConfig(
       'no-restricted-syntax': ['error', ...CORE_PURITY],
     },
   },
+  // The server layer: no web imports anywhere, and process.env only in config.ts.
   {
     files: ['src/server/**/*.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ regex: INTO_WEB, message: 'src/server never imports src/web.' }] },
-      ],
+      'no-restricted-imports': ['error', SERVER_IMPORTS],
     },
   },
   {
-    // config.ts is the only process.env reader; everything else receives config as a parameter.
     files: ['src/server/**/*.ts'],
     ignores: ['src/server/config.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='process'][property.name='env']",
-          message: 'Only src/server/config.ts reads process.env; take config as a parameter.',
-        },
-      ],
+      'no-restricted-syntax': ['error', SERVER_ENV_ACCESS],
     },
   },
   {
@@ -196,15 +209,7 @@ export default defineConfig(
     rules: {
       ...reactHooks.configs.recommended.rules,
       ...jsxA11y.flatConfigs.strict.rules,
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { regex: INTO_SERVER, message: 'src/web never imports src/server: call /api.' },
-            { regex: NODE_BUILTIN, message: 'The browser bundle has no Node built-ins.' },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', WEB_IMPORTS],
       'no-restricted-syntax': ['error', ...WEB_MARKUP],
       // WebKit drops list semantics from `list-style: none` lists, so an explicit role="list" stays.
       'jsx-a11y/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
@@ -234,7 +239,7 @@ export default defineConfig(
     },
   },
   {
-    // Plain JavaScript (this file, scripts/*.mjs) has no type information to check against.
+    // Plain JavaScript (this file) has no type information to check against.
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },

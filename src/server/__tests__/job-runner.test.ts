@@ -58,9 +58,7 @@ const run = (llm: LlmClient, text = 'hi') => {
 
 describe('createJobRunner', () => {
   it('returns a guarded model answer with gemini provenance', async () => {
-    const { llm, seen } = scriptedLlm(
-      ok({ value: { echo: 'hi' }, model: 'm1', latencyMs: 900, cached: false }),
-    );
+    const { llm, seen } = scriptedLlm(ok({ value: { echo: 'hi' }, model: 'm1', latencyMs: 900 }));
     const { outcome } = run(llm);
     expect(await outcome).toEqual({
       output: { echo: 'hi' },
@@ -71,19 +69,17 @@ describe('createJobRunner', () => {
   });
 
   it('omits the latency for a cached answer', async () => {
-    const { llm } = scriptedLlm(ok({ value: { echo: 'hi' }, model: 'm1', cached: true }));
+    const { llm } = scriptedLlm(ok({ value: { echo: 'hi' }, model: 'm1' }));
     expect((await run(llm).outcome).provenance).toEqual({ source: 'gemini', model: 'm1' });
   });
 
   it('caps an implausible latency at the contract maximum', async () => {
-    const { llm } = scriptedLlm(
-      ok({ value: { echo: 'hi' }, model: 'm1', latencyMs: 10_000_000, cached: false }),
-    );
+    const { llm } = scriptedLlm(ok({ value: { echo: 'hi' }, model: 'm1', latencyMs: 10_000_000 }));
     expect((await run(llm).outcome).provenance.latencyMs).toBe(MAX_LATENCY_MS);
   });
 
   it('falls back offline when the guard rejects, and logs why', async () => {
-    const { llm } = scriptedLlm(ok({ value: { echo: 'bad' }, model: 'm1', cached: false }));
+    const { llm } = scriptedLlm(ok({ value: { echo: 'bad' }, model: 'm1' }));
     const { outcome, logs } = run(llm);
     expect(await outcome).toEqual({
       output: { echo: 'offline hi' },

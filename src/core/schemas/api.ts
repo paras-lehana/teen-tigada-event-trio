@@ -1,9 +1,10 @@
 /**
  * API contracts: the shapes that cross the HTTP boundary.
  *
- * Responsibility: one zod schema per contract (health, provenance and the error envelope),
- * shared by the server's validation, the web's API client and the model-output
- * check. Boundary: shapes only. The planner's own contracts live in `planner.ts`.
+ * Responsibility: one zod schema per contract (health, provenance and the error envelope). The
+ * web's API client parses the health reply and the error envelope with them, the planner's
+ * response contracts embed the provenance schema, and the server builds its replies from the
+ * inferred types. Boundary: shapes only. The planner's own contracts live in `planner.ts`.
  */
 import { z } from 'zod';
 import { ERROR_CODES } from '../errors.js';

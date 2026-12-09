@@ -6,11 +6,12 @@
  * when that peer is inside Cloudflare's published ranges and the header is a valid address, so a
  * request sent straight to the origin with a forged header cannot mint a fresh bucket. IPv6 keys
  * are cut to their /64, so one host cannot rotate through its own subnet either.
- * Boundary: pure; callers log the source, never the address.
+ * Boundary: pure address helpers over HTTP data (no Express handler); callers log the source,
+ * never the address.
  */
 import { BlockList, isIP } from 'node:net';
 import type { Request } from 'express';
-import { CLOUDFLARE_IPV4_RANGES, CLOUDFLARE_IPV6_RANGES } from '../http/cloudflare-ranges.js';
+import { CLOUDFLARE_IPV4_RANGES, CLOUDFLARE_IPV6_RANGES } from './cloudflare-ranges.js';
 
 export interface ClientKey {
   readonly key: string;

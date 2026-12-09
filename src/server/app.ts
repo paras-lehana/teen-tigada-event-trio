@@ -17,16 +17,16 @@ import { createDailyBudget } from './genai/daily-budget.js';
 import { createGatewayTransport } from './genai/gateway.js';
 import { createJobRunner } from './genai/job-runner.js';
 import { type LlmClient, createLlmClient, createOfflineLlmClient } from './genai/llm-client.js';
+import { clientKeyOf } from './http/client-ip.js';
 import { sendError } from './http/respond.js';
-import { permissionsPolicy, securityHeaders } from './http/security-headers.js';
 import type { Logger } from './logger.js';
-import { clientKeyOf } from './middleware/client-ip.js';
 import { createErrorHandler } from './middleware/error-handler.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
 import { createRequestId } from './middleware/request-id.js';
 import { createRequestLog } from './middleware/request-log.js';
 import { requireJson } from './middleware/require-json.js';
 import { requireSameOrigin } from './middleware/same-origin.js';
+import { permissionsPolicy, securityHeaders } from './middleware/security-headers.js';
 import { healthReport, registerHealthRoute } from './routes/health.js';
 import { registerTrioRoutes } from './routes/trio.js';
 import { registerStaticWeb } from './static-web.js';
@@ -38,9 +38,9 @@ import { registerStaticWeb } from './static-web.js';
  */
 export const AI_REQUESTS_PER_MINUTE = 30;
 /** Everything else under /api: a page load makes a handful of calls. */
-export const API_REQUESTS_PER_MINUTE = 120;
+const API_REQUESTS_PER_MINUTE = 120;
 /** 4,000 characters of Devanagari is about 12 kB of UTF-8 JSON; 32 kB leaves room, no more. */
-export const BODY_LIMIT = '32kb';
+const BODY_LIMIT = '32kb';
 
 export interface AppDeps {
   /** The network call to the AI gateway (a fake in tests). */
@@ -63,12 +63,8 @@ const noStore: RequestHandler = (_req, res, next) => {
   next();
 };
 
-/**
- * The LLM client the config asks for: the gateway with failover, budget and cache, or offline.
- * @example
- * llmClientFor(config, deps).configured; // false when LLM_SERVICE_URL is blank
- */
-export function llmClientFor(config: ServerConfig, deps: AppDeps): LlmClient {
+/** The LLM client the config asks for: the gateway with failover, budget and cache, or offline. */
+function llmClientFor(config: ServerConfig, deps: AppDeps): LlmClient {
   const { llm } = config;
   if (llm === undefined) return createOfflineLlmClient();
   return createLlmClient({
