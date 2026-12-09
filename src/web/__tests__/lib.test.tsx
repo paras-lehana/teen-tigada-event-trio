@@ -1,14 +1,16 @@
 /**
  * The web's small libraries: theme storage (including blocked storage), India's date, the badge
- * words, and the two hooks.
+ * and AI set-up words, and the two hooks.
  */
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { NO_MODEL_WORDS, setupWords } from '../lib/ai-setup.js';
 import { indiaNow, indiaToday } from '../lib/india-time.js';
 import { formatSeconds, provenanceWords } from '../lib/provenance.js';
 import { THEME_STORAGE_KEY, chooseTheme, initialTheme, readStoredTheme } from '../lib/theme.js';
 import { useLatestRequest } from '../lib/use-latest-request.js';
 import { usePageTitle } from '../lib/use-page-title.js';
+import { HEALTH_REPLY } from './helpers.js';
 
 /** 18:42 UTC on 8 December is 00:12 on 9 December in India (UTC+05:30). */
 const LATE_EVENING_UTC = new Date(Date.UTC(2026, 11, 8, 18, 42));
@@ -60,6 +62,21 @@ describe('words', () => {
     expect(provenanceWords({ source: 'offline' }, 'Drafted', 'no key')).toBe(
       'Offline helper · no key',
     );
+  });
+
+  it.each([
+    [
+      HEALTH_REPLY.ai,
+      'Answers come from Gemini, trying gemini-3.5-flash-lite, then gemini-3.1-flash-lite. If none answers, the offline helper does.',
+    ],
+    [
+      { configured: true, models: ['gemini-3.5-flash-lite'] },
+      'Answers come from Gemini, trying gemini-3.5-flash-lite. If none answers, the offline helper does.',
+    ],
+    [{ configured: true, models: [] }, NO_MODEL_WORDS],
+    [{ configured: false, models: ['gemini-3.5-flash-lite'] }, NO_MODEL_WORDS],
+  ])('describes the AI set-up %j', (ai, words) => {
+    expect(setupWords({ ...HEALTH_REPLY, ai })).toBe(words);
   });
 });
 

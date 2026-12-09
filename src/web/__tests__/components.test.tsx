@@ -13,8 +13,7 @@ import { Field } from '../components/Field.js';
 import { LiveRegion } from '../components/LiveRegion.js';
 import { LoadingState, SLOW_AFTER_MS } from '../components/LoadingState.js';
 import { ProvenanceBadge } from '../components/ProvenanceBadge.js';
-import { setupWords, NO_MODEL_WORDS } from '../lib/ai-setup.js';
-import { GEMINI_PROVENANCE, HEALTH_REPLY } from './helpers.js';
+import { GEMINI_PROVENANCE } from './helpers.js';
 
 describe('Button', () => {
   it('runs its action when not busy', async () => {
@@ -177,22 +176,5 @@ describe('Card', () => {
     );
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-  });
-});
-
-describe('setupWords', () => {
-  it.each([
-    [
-      HEALTH_REPLY.ai,
-      'Answers come from Gemini, trying gemini-3.5-flash-lite, then gemini-3.1-flash-lite. If none answers, the offline helper does.',
-    ],
-    [
-      { configured: true, models: ['gemini-3.5-flash-lite'] },
-      'Answers come from Gemini, trying gemini-3.5-flash-lite. If none answers, the offline helper does.',
-    ],
-    [{ configured: true, models: [] }, NO_MODEL_WORDS],
-    [{ configured: false, models: ['gemini-3.5-flash-lite'] }, NO_MODEL_WORDS],
-  ])('describes %j', (ai, words) => {
-    expect(setupWords({ ...HEALTH_REPLY, ai })).toBe(words);
   });
 });

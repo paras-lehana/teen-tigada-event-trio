@@ -3,8 +3,8 @@
  *
  * Responsibility: POST each agent's request to its route and return the reply checked against
  * core's response schema for that route. Boundary: transport and parsing are lib/api.ts's; this
- * file only names the three routes and their contracts, and the orchestration lives in
- * orchestrate.ts.
+ * file only maps core's TRIO_ROUTES (under /api) to their contracts, and the orchestration lives
+ * in orchestrate.ts.
  */
 import {
   type AdvocateRequest,
