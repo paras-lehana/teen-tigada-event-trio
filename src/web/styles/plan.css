@@ -1,6 +1,7 @@
 /**
  * The finished plan as a printable event sheet: the invitation-ticket header with the Devil's
- * Advocate's verdict on its stub, the pill toolbar and the section layout.
+ * Advocate's verdict on its stub, the pill toolbar, the section layout, and the pieces its
+ * sections share (time and due-date chips, muted small print).
  *
  * Responsibility: phone-first at 390 px (no sideways scroll), 44 px targets; colour is decoration
  * and words carry every fact. A wide plan (container query) sets its section pairs side by side.
@@ -34,9 +35,7 @@
 
 .plan__head h2 {
   margin: var(--space-3) 0 0;
-  font-family: var(--font-display);
   font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
-  line-height: var(--leading-tight);
 }
 
 .plan__facts {
@@ -106,10 +105,6 @@
   stroke-linejoin: round;
 }
 
-a.button {
-  text-decoration: none;
-}
-
 .plan__pair {
   display: grid;
   gap: var(--space-4);
@@ -122,7 +117,6 @@ a.button {
   }
 }
 
-.plan .card h3,
 .group-title,
 .checklist__group legend {
   font-family: var(--font-display);
@@ -131,4 +125,26 @@ a.button {
 
 .plan .card h3 {
   font-size: var(--text-xl);
+}
+
+/* Shared plan pieces: the paper-slip chips (schedule times, checklist due dates) and the muted
+   small print (who, budget notes, task details). */
+.time-chip,
+.choice__due {
+  display: inline-block;
+  /* In rem, not the 2px hairline, so the chip grows with the reader's font size. */
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--plan-soft);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody td:last-child,
+.budget__note,
+.choice__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }

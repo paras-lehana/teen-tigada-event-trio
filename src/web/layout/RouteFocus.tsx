@@ -9,6 +9,21 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ELEMENT_IDS } from '../lib/element-ids.js';
 
+/** Whether focus already sits on something inside <main> (not on <main> itself). */
+function focusIsInsidePage(main: HTMLElement): boolean {
+  const active = document.activeElement;
+  return active !== null && active !== main && main.contains(active);
+}
+
+/** Scroll to the top and focus the page's h1, or <main> when the page has none. */
+function focusPageStart(main: HTMLElement): void {
+  const target = main.querySelector<HTMLElement>('h1') ?? main;
+  // A heading only takes focus from code with tabindex="-1" (it stays out of the Tab order).
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  window.scrollTo(0, 0);
+  target.focus({ preventScroll: true });
+}
+
 export function RouteFocus(): null {
   const { pathname } = useLocation();
   const previousPath = useRef<string | null>(null);
@@ -18,13 +33,8 @@ export function RouteFocus(): null {
     previousPath.current = pathname;
     const main = document.getElementById(ELEMENT_IDS.main);
     if (main === null || before === null || before === pathname) return;
-    const active = document.activeElement;
-    if (active !== null && active !== main && main.contains(active)) return;
-    const target = main.querySelector<HTMLElement>('h1') ?? main;
-    // A heading only takes focus from code with tabindex="-1" (it stays out of the Tab order).
-    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-    window.scrollTo(0, 0);
-    target.focus({ preventScroll: true });
+    if (focusIsInsidePage(main)) return;
+    focusPageStart(main);
   }, [pathname]);
 
   return null;

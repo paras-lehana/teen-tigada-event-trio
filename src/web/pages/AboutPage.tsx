@@ -13,6 +13,59 @@ import { AiSetupNote } from '../components/AiSetupNote.js';
 import { Card } from '../components/Card.js';
 import { usePageTitle } from '../lib/use-page-title.js';
 
+/** What each of the three agents does, with the real number of fix rounds. */
+function AgentsCard(): ReactElement {
+  return (
+    <Card title="The three agents">
+      <ul>
+        <li>
+          <strong>Mastermind</strong> breaks the job into steps for the schedule, the budget split
+          and the checklist, and assigns them.
+        </li>
+        <li>
+          <strong>Workhorse</strong> completes each step: the event-day schedule, a budget split in
+          whole rupees and a checklist with a due date for every task.
+        </li>
+        <li>
+          <strong>Devil’s Advocate</strong> checks the work and sends it back to be fixed, up to{' '}
+          {MAX_FIX_ROUNDS} times, then approves it or shows what is still open.
+        </li>
+      </ul>
+    </Card>
+  );
+}
+
+/** What the Devil's Advocate checks with code, what it asks the AI, and what only you decide. */
+function ChecksCard(): ReactElement {
+  return (
+    <Card title="What the Devil’s Advocate checks">
+      <h3>Checked by code, every time</h3>
+      <ul>
+        <li>The budget lines add up to exactly your budget, with at least 5% kept spare.</li>
+        <li>Enough money for food for every guest, for this kind of event.</li>
+        <li>No timings that clash, run out of order or end before they start.</li>
+        <li>No task that is already too late for your date, and a task for every funded line.</li>
+        <li>
+          No loudspeakers in the open after 10 PM: India’s Noise Pollution (Regulation and Control)
+          Rules, 2000 do not allow them between 10 PM and 6 AM.
+        </li>
+      </ul>
+      <h3>Reviewed by the AI</h3>
+      <ul>
+        <li>Risks the rules cannot see: weather, permissions, safety, food and your notes.</li>
+        <li>
+          Its risks can send the plan back on the first review; after that they are shown as advice,
+          and the tested rules decide.
+        </li>
+      </ul>
+      <p>
+        Problems only you can solve, such as a budget too small for the guests or a date too close,
+        are shown as “Needs your decision”.
+      </p>
+    </Card>
+  );
+}
+
 export function AboutPage(): ReactElement {
   usePageTitle('About');
   return (
@@ -24,48 +77,8 @@ export function AboutPage(): ReactElement {
         three agents check each other, so the plan comes out right.
       </p>
 
-      <Card title="The three agents">
-        <ul>
-          <li>
-            <strong>Mastermind</strong> breaks the job into steps for the schedule, the budget split
-            and the checklist, and assigns them.
-          </li>
-          <li>
-            <strong>Workhorse</strong> completes each step: the event-day schedule, a budget split
-            in whole rupees and a checklist with a due date for every task.
-          </li>
-          <li>
-            <strong>Devil’s Advocate</strong> checks the work and sends it back to be fixed, up to{' '}
-            {MAX_FIX_ROUNDS} times, then approves it or shows what is still open.
-          </li>
-        </ul>
-      </Card>
-
-      <Card title="What the Devil’s Advocate checks">
-        <h3>Checked by code, every time</h3>
-        <ul>
-          <li>The budget lines add up to exactly your budget, with at least 5% kept spare.</li>
-          <li>Enough money for food for every guest, for this kind of event.</li>
-          <li>No timings that clash, run out of order or end before they start.</li>
-          <li>No task that is already too late for your date, and a task for every funded line.</li>
-          <li>
-            No loudspeakers in the open after 10 PM: India’s Noise Pollution (Regulation and
-            Control) Rules, 2000 do not allow them between 10 PM and 6 AM.
-          </li>
-        </ul>
-        <h3>Reviewed by the AI</h3>
-        <ul>
-          <li>Risks the rules cannot see: weather, permissions, safety, food and your notes.</li>
-          <li>
-            Its risks can send the plan back on the first review; after that they are shown as
-            advice, and the tested rules decide.
-          </li>
-        </ul>
-        <p>
-          Problems only you can solve, such as a budget too small for the guests or a date too
-          close, are shown as “Needs your decision”.
-        </p>
-      </Card>
+      <AgentsCard />
+      <ChecksCard />
 
       <Card title="Who wrote each answer">
         <p>

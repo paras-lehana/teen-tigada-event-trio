@@ -1,10 +1,18 @@
 /**
- * The plan's schedule: a table for screen readers drawn as a timeline (time chip, line, dot).
+ * The plan's schedule: a table for screen readers drawn as a timeline (line and dot).
  *
  * Responsibility: the timeline, and on a phone a stacked entry per row with no sideways scroll.
- * Boundary: reads tokens.css and the --plan-soft set on .plan (plan.css); loads after plan.css.
+ * Boundary: reads tokens.css; the time chips are plan.css's shared plan pieces; loads after
+ * plan.css.
  */
+/* The timeline's thread and the inset that clears it, drawn on the first cell on a wide screen
+   and on the whole row on a phone. The dot (left: 0.525rem, 0.75rem wide) is centred on the
+   0.85rem line. */
 .table {
+  --timeline-thread: linear-gradient(var(--marigold), var(--marigold)) 0.85rem 0 / 2px 100%
+    no-repeat;
+  --timeline-inset: 2.25rem;
+
   width: 100%;
   border-collapse: collapse;
 }
@@ -28,22 +36,10 @@
   white-space: nowrap;
 }
 
-.time-chip,
-.choice__due {
-  display: inline-block;
-  padding: 0.125rem var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--plan-soft);
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .table tbody td:first-of-type {
   position: relative;
-  padding-left: 2.25rem;
-  background: linear-gradient(var(--marigold), var(--marigold)) 0.85rem 0 / 2px 100% no-repeat;
+  padding-left: var(--timeline-inset);
+  background: var(--timeline-thread);
   font-weight: 600;
 }
 
@@ -57,13 +53,6 @@
   border-radius: 50%;
   background: var(--marigold-deep);
   box-shadow: 0 0 0 3px var(--color-surface);
-}
-
-.table tbody td:last-child,
-.budget__note,
-.choice__meta {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
 }
 
 /* Phone: each row becomes a stacked entry (time chip, then what and who) on the same line. */
@@ -80,8 +69,8 @@
     position: relative;
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-2) 0 var(--space-3) 2.25rem;
-    background: linear-gradient(var(--marigold), var(--marigold)) 0.85rem 0 / 2px 100% no-repeat;
+    padding: var(--space-2) 0 var(--space-3) var(--timeline-inset);
+    background: var(--timeline-thread);
   }
 
   .table th,

@@ -1,0 +1,107 @@
+/**
+ * The site header: the sticky bar, the brand with its three-dot mark, the main navigation and the
+ * toran strip under it.
+ *
+ * Responsibility: the banner landmark's look, phone first (390 px) with one widening step.
+ * Boundary: reads tokens.css only and loads straight after base.css, so nothing else sits between
+ * the page shell and its header.
+ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: light-dark(rgb(251 246 238 / 90%), rgb(21 17 28 / 90%));
+  backdrop-filter: blur(10px);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--header-height);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  /* A long product name wraps instead of pushing the nav off a 390 px screen. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-right: auto;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+/* The brand mark: three linked dots, one per agent. */
+.brand__mark {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-right: var(--space-2);
+}
+
+.brand__mark line {
+  stroke: var(--color-border);
+  stroke-width: 2;
+}
+
+.brand__dot--mastermind {
+  fill: var(--agent-mastermind);
+}
+
+.brand__dot--workhorse {
+  fill: var(--agent-workhorse);
+}
+
+.brand__dot--advocate {
+  fill: var(--agent-advocate);
+}
+
+/* The toran under the header: marigolds and mango leaves on a string, drawn with gradients (no
+   image request). Each tile is as tall as the strip, so the two change together. */
+.toran {
+  height: var(--toran-height);
+  background:
+    radial-gradient(circle at 50% 9px, var(--marigold) 0 6px, transparent 6.5px) 0 0 / 30px
+      var(--toran-height) repeat-x,
+    radial-gradient(ellipse 4px 7px at 50% 9px, var(--leaf) 0 96%, transparent) 15px 0 / 30px
+      var(--toran-height) repeat-x,
+    linear-gradient(var(--marigold-deep), var(--marigold-deep)) 0 2px / 100% 2px no-repeat;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-field);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The current page is underlined and announced (aria-current), not only coloured. */
+.site-nav a[aria-current='page'] {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+@media (min-width: 48rem) {
+  .toran {
+    height: var(--toran-height-wide);
+    background-size:
+      34px var(--toran-height-wide),
+      34px var(--toran-height-wide),
+      100% 2px;
+  }
+}

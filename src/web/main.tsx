@@ -15,6 +15,7 @@ import { applyTheme, initialTheme } from './lib/theme.js';
 // came from, so never sort these imports.
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/header.css';
 import './styles/components.css';
 import './styles/hero.css';
 import './styles/hero-art.css';

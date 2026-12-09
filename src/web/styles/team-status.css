@@ -11,12 +11,12 @@
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
-  padding: 2px var(--space-3) 2px var(--space-2);
+  padding: var(--space-hair) var(--space-3) var(--space-hair) var(--space-2);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 

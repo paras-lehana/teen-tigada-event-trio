@@ -1,8 +1,9 @@
 /**
- * Base styles: a small reset, type, links, focus, and the page shell (header, main, footer).
+ * Base styles: a small reset, type, links, focus, and the page shell (main and footer).
  *
- * Responsibility: element defaults and the layout landmarks, phone first (390 px) with one
- * widening step. Boundary: reads tokens.css only; component looks live in components.css.
+ * Responsibility: element defaults (fieldsets and legends included) and the layout landmarks,
+ * phone first (390 px) with one widening step. Boundary: reads tokens.css only; the header with
+ * its brand mark and toran is header.css, and component looks live in components.css.
  */
 *,
 *::before,
@@ -13,8 +14,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* Keyboard focus and in-page links land below the sticky header (WCAG 2.4.11). */
-  scroll-padding-top: calc(var(--header-height) + 22px + var(--space-4));
+  /* Keyboard focus and in-page links land below the sticky header (WCAG 2.4.11); the wider toran
+     is counted, so they clear it at every width. */
+  scroll-padding-top: calc(var(--header-height) + var(--toran-height-wide) + var(--space-4));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -66,6 +68,21 @@ p,
 ul,
 ol {
   margin: 0 0 var(--space-4);
+}
+
+/* Fieldsets drop the browser's frame. No margin-top reset: inside a .stack a fieldset keeps the
+   stack's gap above it. */
+fieldset {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
 }
 
 a {
@@ -133,59 +150,6 @@ a:hover {
 
 .skip-link:focus {
   transform: none;
-}
-
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: light-dark(rgb(251 246 238 / 90%), rgb(21 17 28 / 90%));
-  backdrop-filter: blur(10px);
-}
-
-.site-header__inner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--header-height);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  /* A long product name wraps instead of pushing the nav off a 390 px screen. */
-  min-width: 0;
-  overflow-wrap: anywhere;
-  margin-right: auto;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-xl);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-
-.site-nav ul {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-field);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-/* The current page is underlined and announced (aria-current), not only coloured. */
-.site-nav a[aria-current='page'] {
-  color: var(--color-link);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
 }
 
 .site-main {

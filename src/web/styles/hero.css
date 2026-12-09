@@ -1,60 +1,11 @@
 /**
- * The festive layer: the marigold toran under the header, the brand mark, and the home hero's
- * layout around its drawing of the three agents.
+ * The home hero: its invitation-card panel, the eyebrow, title and proofs, and the layout around
+ * its drawing of the three agents.
  *
- * Responsibility: motifs taken from an Indian event (a doorway garland); phone first: copy, then
- * the drawing; side by side from 60rem. Boundary: reads tokens.css only; the drawing and its
- * animation are hero-art.css; decoration is aria-hidden in the markup, and every animation stops
- * under prefers-reduced-motion (tokens.css).
+ * Responsibility: phone first: copy, then the drawing; side by side from 60rem. Boundary: reads
+ * tokens.css only; the drawing and its animation are hero-art.css, and the header's toran and
+ * brand mark are header.css.
  */
-
-/* The toran: marigolds and mango leaves on a string, drawn with gradients (no image request). */
-.toran {
-  height: 18px;
-  background:
-    radial-gradient(circle at 50% 9px, var(--marigold) 0 6px, transparent 6.5px) 0 0 / 30px 18px
-      repeat-x,
-    radial-gradient(ellipse 4px 7px at 50% 9px, var(--leaf) 0 96%, transparent) 15px 0 / 30px 18px
-      repeat-x,
-    linear-gradient(var(--marigold-deep), var(--marigold-deep)) 0 2px / 100% 2px no-repeat;
-}
-
-@media (min-width: 48rem) {
-  .toran {
-    height: 22px;
-    background-size:
-      34px 22px,
-      34px 22px,
-      100% 2px;
-  }
-}
-
-/* The brand mark: three linked dots, one per agent. */
-.brand__mark {
-  flex: none;
-  width: 1.9rem;
-  height: 1.9rem;
-  margin-right: var(--space-2);
-}
-
-.brand__mark line {
-  stroke: var(--color-border);
-  stroke-width: 2;
-}
-
-.brand__dot--mastermind {
-  fill: var(--agent-mastermind);
-}
-
-.brand__dot--workhorse {
-  fill: var(--agent-workhorse);
-}
-
-.brand__dot--advocate {
-  fill: var(--agent-advocate);
-}
-
-/* The hero */
 .hero {
   position: relative;
   display: grid;
@@ -86,9 +37,7 @@
 }
 
 .hero__title {
-  font-family: var(--font-display);
   font-size: var(--text-hero);
-  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.05;
 }

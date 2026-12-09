@@ -3,16 +3,12 @@
  * the print rules for the whole plan (no ticket mask, stacked pairs), last so they win.
  *
  * Responsibility: a ticked task is struck through as well as filled (not colour alone).
- * Boundary: reads tokens.css, --plan-soft (plan.css) and issues.css; loads after plan-budget.css.
+ * Boundary: reads tokens.css, --plan-soft and the due-date chip (plan.css) and issues.css; loads
+ * after plan-budget.css.
  */
 .checklist__count {
   margin: 0;
   color: var(--color-text-muted);
-}
-
-.checklist__group {
-  padding: 0;
-  border: 0;
 }
 
 .checklist__group legend {
@@ -20,8 +16,6 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  margin-bottom: var(--space-2);
-  padding: 0;
   font-weight: 700;
 }
 
@@ -74,7 +68,7 @@
 
 .choice__due {
   padding-block: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 
 @media (forced-colors: active) {

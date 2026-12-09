@@ -6,9 +6,9 @@
  * planner owns the form, the team room and the plan; this file adds no state of its own.
  */
 import type { ReactElement } from 'react';
+import { TrioArt } from '../components/TrioArt.js';
 import { usePageTitle } from '../lib/use-page-title.js';
 import { PlannerJob } from '../planner/PlannerJob.js';
-import { TrioArt } from './TrioArt.js';
 
 /** What the Devil's Advocate's code checks on every plan (see src/core/planner/checks*.ts). */
 const PROOFS = [

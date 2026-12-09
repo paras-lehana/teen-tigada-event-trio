@@ -5,7 +5,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { setupWords, NO_MODEL_WORDS } from '../components/AiSetupNote.js';
 import { Button } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { EmptyState } from '../components/EmptyState.js';
@@ -14,6 +13,7 @@ import { Field } from '../components/Field.js';
 import { LiveRegion } from '../components/LiveRegion.js';
 import { LoadingState, SLOW_AFTER_MS } from '../components/LoadingState.js';
 import { ProvenanceBadge } from '../components/ProvenanceBadge.js';
+import { setupWords, NO_MODEL_WORDS } from '../lib/ai-setup.js';
 import { GEMINI_PROVENANCE, HEALTH_REPLY } from './helpers.js';
 
 describe('Button', () => {

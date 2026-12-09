@@ -61,8 +61,6 @@
 .budget,
 .checklist__group {
   min-width: 0;
-  margin-inline: 0;
-  margin-bottom: 0;
 }
 
 .budget {

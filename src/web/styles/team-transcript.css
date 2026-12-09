@@ -83,7 +83,6 @@
 .turn--approved .turn__body {
   padding-top: var(--space-5);
   border-color: var(--moment);
-  border-inline-start-width: 4px;
   background: linear-gradient(120deg, var(--moment-soft), var(--color-bg) 75%);
 }
 
@@ -96,7 +95,7 @@
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--moment);
-  font-size: 0.75rem;
+  font-size: var(--text-2xs);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -118,7 +117,7 @@
   padding: 0 var(--space-2);
   border-color: var(--color-rule);
   border-radius: var(--radius-field);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   overflow-wrap: anywhere;
 }

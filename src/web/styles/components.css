@@ -38,6 +38,10 @@
     box-shadow var(--duration) var(--ease-out);
 }
 
+a.button {
+  text-decoration: none;
+}
+
 .button:active {
   transform: translateY(1px) scale(0.98);
 }
@@ -85,17 +89,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  /* No margin-top reset: inside a .stack the fieldset keeps the stack's gap above it. */
-  margin-inline: 0;
-  margin-bottom: 0;
-  padding: 0;
-  border: 0;
-}
-
-.button-row legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font-weight: 600;
 }
 
 .icon-button {
