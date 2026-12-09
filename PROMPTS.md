@@ -25,6 +25,7 @@ gateway client); everything specific to this problem was built during the event.
 | 12  | 13:22      | Checks before the clean-up                      | [10](#10-checks-before-the-clean-up)                       |
 | 13  | 13:41      | The clean-up in six parts                       | [11](#11-the-clean-up-in-six-parts)                        |
 | 14  | 14:03      | Proving nothing changed                         | [12](#12-proving-nothing-changed)                          |
+| 15  | 14:23      | A second review, area by area                   | [13](#13-a-second-review-area-by-area)                     |
 
 ## 1. Understanding the problem
 
@@ -400,6 +401,65 @@ and 32 browser checks pass locally and on the live site.
 | Raw colour values in the plan and planner style sheets | 23                 | 1 (a mask stop, not a colour you see) |
 | Type casts and non-null assertions                     | 0                  | 0                                     |
 | Unit tests (core, server, web)                         | 419, 149, 96       | 372, 145, 147                         |
+
+## 13. A second review, area by area
+
+**Goal:** a fresh reader for every part of the code after the first clean-up, so what is left is not just what one
+reader happened to notice.
+
+**Prompt**
+
+```text
+Read the code again with fresh eyes, one area at a time: the core rules and prompts; the server and the
+configuration files a reader opens first; the planner screens; the page shell and the style sheets. For each area,
+report what a careful reviewer would still flag: logic written twice, a folder or file whose name says something
+else, helpers that sit in the wrong module, components that repeat the same block, sizes typed by hand that the
+design tokens should hold, exports nothing else uses, comments and examples that no longer match the code. Give the
+file and line, the smallest fix, and the risk that the fix changes what a user sees or what the model receives.
+Leave alone anything that is long only because it is a data table or a drawing.
+```
+
+**What came back:** 47 findings, all small. For example: the number of whole days between two dates worked out in
+both the rules and the browser; "which budget lines have no task yet" written twice; clock maths in the file for
+schema building blocks; the same fieldset reset in four style sheets; the words "Plan my event" typed in three
+places; security headers in the `http` folder while plain address helpers sat in `middleware`. We kept 45 and left
+two: a small change to the run loop we had just rewritten, and moving the print rules, which our style check does
+not cover.
+
+**Prompt**
+
+```text
+Group the 45 kept findings into four parts, one per area, that never edit the same file. Each part ends with the
+full local gate green, then two reviews: does the behaviour stay exactly the same, and is the code actually
+clearer. Fix what they find. Merge the four parts, run the gate again, and repeat the three before and after checks
+against 0.2.1: page markup, computed styles and every request to the model.
+```
+
+**What came back:** four parts, each green on its own; the reviews found a handful of small things, such as a date
+helper still copied in the browser and a comment naming the wrong user of a rule. One change looked right and was
+not: the event-type labels, moved to the planner's profile file so the browser could reuse them, pulled the
+server's planning tables into the page's JavaScript (6 KB more). **What we changed next:** the labels got a small
+file of their own, and the page's JavaScript went back to about 49 KB. Then the same checks as before:
+the computed styles in all 50 views and all 18 requests to the model are identical, and the page markup is identical
+in all 10 views except the version number on the About page (0.2.1 to 0.2.2). All 688 unit tests and 32 browser
+checks pass, locally and on the live site.
+
+| Measure                                                     | 0.2.1         | 0.2.2         |
+| ----------------------------------------------------------- | ------------- | ------------- |
+| Files over 200 lines                                        | 6             | 4             |
+| Functions over 40 lines                                     | 11            | 7             |
+| Longest function                                            | 96 lines      | 87 lines      |
+| Highest complexity of any function                          | 10            | 9             |
+| Logic or wording written in two or more places (of 9 found) | 9             | 0             |
+| Small font sizes typed by hand (outside the hero drawing)   | 5             | 1             |
+| Source lines (TypeScript and CSS, without tests)            | 10,725        | 10,965        |
+| Unit tests (core, server, web)                              | 372, 145, 147 | 395, 145, 148 |
+
+The nine things written twice were: whole days between two dates, the UTC midnight of a date, the uncovered budget
+lines check, the event-type labels, the submit button's words, the three agent route names (server and browser),
+the fieldset reset, the plan's two external link buttons and one lint message. The source grew by 240 lines: 126
+are comments (each of the five new files starts with a header saying what it holds, and moved helpers gained a short
+example), 34 are blank, and the rest are the imports and signatures of the new files and shared components.
 
 ## Prompts inside the app
 

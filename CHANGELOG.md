@@ -5,6 +5,28 @@ All notable changes to Teen Tigada are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One version everywhere: `package.json`,
 the README version line, this file and `/api/health` always agree (a test checks the first three).
 
+## [0.2.2] - 2026-12-09
+
+A second clean-up, one area at a time, again with no change to what you see or to what the model receives: the page
+markup of 10 views, the computed styles of 50 view, size and theme combinations, and all 18 requests the three samples
+send to the model were compared with 0.2.1.
+
+### Changed
+
+- Core: whole days between two dates and the clock maths (minutes of the day, 12-hour times, wrapping past midnight)
+  live with the past-date rule in `src/core/dates.ts`; "which budget lines have no task yet" is written once
+  (`uncoveredCategories`); the soft risks are named rules; every guard on a model's answer sits in `guards.ts`; one
+  budget-amounts type; the event-type labels come from core, and the planner's tests are named after their modules.
+- Server: `validate` reads the JSON body only; the package manifest is read in its own module; `middleware/` holds
+  Express handlers and `http/` holds address helpers; one model attempt function at module level; the trio routes are
+  mounted from the same `TRIO_ROUTES` table the browser calls.
+- Planner screens: the checked plan, its actions and the team room's turn details share their repeated blocks; one
+  helper says which agent fixes an issue; the verdict, issue-group and submit words live in `labels.ts`.
+- Page shell and styles: one fieldset and legend reset; the header's styles in `header.css`; small type sizes, a
+  hairline space and the toran heights are tokens; shared plan pieces in `plan.css`; the AI set-up words in
+  `lib/ai-setup.ts`; the About page and focus handling in smaller parts.
+- ESLint's layer rules are named together, and exports nothing else uses stay inside their module.
+
 ## [0.2.1] - 2026-12-09
 
 A clean-up of the code with no change to what you see or to what the model receives: the page
