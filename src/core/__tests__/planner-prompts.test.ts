@@ -75,6 +75,7 @@ describe('advocatePrompt', () => {
   it('asks only for soft risks about the fenced plan', () => {
     const prompt = advocatePrompt({ event, today: TODAY, plan }, NONCE);
     expect(prompt.system).toContain('Never comment on arithmetic');
+    expect(prompt.system).toContain('or the size of the budget');
     expect(prompt.system).toContain('The city is not known');
     expect(prompt.system).toContain('only when the user notes mention food needs');
     expect(prompt.user).toContain(`<<<PLAN_${NONCE}>>>`);

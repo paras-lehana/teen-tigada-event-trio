@@ -10,7 +10,7 @@ import { RULE_CHECKS } from '../../core/planner/check-catalogue.js';
 import { QUESTIONS, STEPS } from '../home/home-content.js';
 import { jumpToPlanner } from '../home/PlanLink.js';
 import { ELEMENT_IDS } from '../lib/element-ids.js';
-import { renderApp, stubFetch } from './helpers.js';
+import { HEALTH_REPLY, jsonResponse, renderApp, stubFetch } from './helpers.js';
 
 const ACTION = 'Plan my event';
 const FIRST_FIELD = 'Event type';
@@ -55,6 +55,25 @@ describe('home page: one action', () => {
 
   it('leaves the link to the browser when there is no planner on the page', () => {
     expect(jumpToPlanner()).toBe(false);
+  });
+
+  it('ends the About page with the same action, which lands on the first field', async () => {
+    stubFetch(jsonResponse(HEALTH_REPLY));
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    // jsdom has no scrolling: a spy stands in on every element for this test only.
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      renderApp('/about');
+      const action = await screen.findByRole('link', { name: ACTION });
+      expect(action).toHaveAttribute('href', `/#${ELEMENT_IDS.planner}`);
+      await userEvent.click(action);
+      expect(await screen.findByLabelText(FIRST_FIELD)).toHaveFocus();
+      expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
   });
 
   it('links the second hero action to the section that names the three agents', () => {

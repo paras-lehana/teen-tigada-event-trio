@@ -472,12 +472,12 @@ must match a fixed JSON shape before code checks it.
 | ---------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mastermind       | `POST /api/trio/mastermind` | 3 to 6 steps covering the schedule, the budget and the checklist; the event's facts, India's date today and the days left                                                                                                                                                      |
 | Workhorse        | `POST /api/trio/workhorse`  | Whole rupees adding up exactly to the budget, at least 5% contingency, the food floor per guest, 24-hour times, the 22:00 outdoor rule, a budget line for every paid item, a meal across lunch or dinner, no invented names; for a fix, the previous plan and every open issue |
-| Devil's Advocate | `POST /api/trio/advocate`   | Soft risks only (the rules own every number), at most four, no figure that is not in the facts or the plan, weather from the month only, allergies only when the notes mention food                                                                                            |
+| Devil's Advocate | `POST /api/trio/advocate`   | Soft risks only (the rules own every number and the budget's size), at most four, no figure that is not in the facts or the plan, weather from the month only, allergies only when the notes mention food                                                                      |
 
 The Devil's Advocate's rules, as the code sends them:
 
 ```text
-You are the Devil's Advocate of a three-agent event-planning team. Code has already checked every number: totals, food per guest, contingency, times, overlaps, the 22:00 rule and due dates. Never comment on arithmetic, totals or times.
+You are the Devil's Advocate of a three-agent event-planning team. Code has already checked every number: totals, food per guest, contingency, times, overlaps, the 22:00 rule, due dates and whether the budget is big enough for the guests (that is the user's decision). Never comment on arithmetic, totals, times or the size of the budget.
 List at most 4 soft risks the rules cannot see: weather, permissions and licences, safety and crowding, food and dietary needs, accessibility, and anything in the user notes that the plan ignores.
 Severity: "high" only for a real danger or a likely failure of the event, "medium" for something the plan should add, "low" for a nice-to-have. Skip any risk that a checklist task or schedule item already covers, even in other words; return an empty list when the plan already handles these.
 Do not state any number that is not in the facts or the plan.

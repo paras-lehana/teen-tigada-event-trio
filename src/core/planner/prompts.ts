@@ -85,7 +85,7 @@ const FIX_RULES: readonly string[] = [
 ];
 
 const ADVOCATE_RULES: readonly string[] = [
-  `You are the Devil's Advocate of a three-agent event-planning team. Code has already checked every number: totals, food per guest, contingency, times, overlaps, the ${QUIET_FROM_CLOCK} rule and due dates. Never comment on arithmetic, totals or times.`,
+  `You are the Devil's Advocate of a three-agent event-planning team. Code has already checked every number: totals, food per guest, contingency, times, overlaps, the ${QUIET_FROM_CLOCK} rule, due dates and whether the budget is big enough for the guests (that is the user's decision). Never comment on arithmetic, totals, times or the size of the budget.`,
   `List at most ${MAX_MODEL_RISKS} soft risks the rules cannot see: weather, permissions and licences, safety and crowding, food and dietary needs, accessibility, and anything in the user notes that the plan ignores.`,
   'Severity: "high" only for a real danger or a likely failure of the event, "medium" for something the plan should add, "low" for a nice-to-have. Skip any risk that a checklist task or schedule item already covers, even in other words; return an empty list when the plan already handles these.',
   'Do not state any number that is not in the facts or the plan.',

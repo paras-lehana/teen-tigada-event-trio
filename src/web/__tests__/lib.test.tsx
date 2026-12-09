@@ -10,6 +10,7 @@ import { formatSeconds, provenanceWords } from '../lib/provenance.js';
 import { THEME_STORAGE_KEY, chooseTheme, initialTheme, readStoredTheme } from '../lib/theme.js';
 import { useLatestRequest } from '../lib/use-latest-request.js';
 import { usePageTitle } from '../lib/use-page-title.js';
+import { SITE_URL } from '../../core/product.js';
 import { HEALTH_REPLY } from './helpers.js';
 
 /** 18:42 UTC on 8 December is 00:12 on 9 December in India (UTC+05:30). */
@@ -132,5 +133,21 @@ describe('usePageTitle', () => {
       usePageTitle('Settings');
     });
     expect(document.title).toMatch(/^Settings · /);
+  });
+
+  it('points the canonical link at the page on the main domain, and leaves it without a path', () => {
+    const link = document.createElement('link');
+    link.rel = 'canonical';
+    link.href = `${SITE_URL}/`;
+    document.head.append(link);
+    renderHook(() => {
+      usePageTitle('About', '/about');
+    });
+    expect(link.href).toBe(`${SITE_URL}/about`);
+    renderHook(() => {
+      usePageTitle('Page not found');
+    });
+    expect(link.href).toBe(`${SITE_URL}/about`);
+    link.remove();
   });
 });

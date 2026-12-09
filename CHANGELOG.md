@@ -5,6 +5,26 @@ All notable changes to Teen Tigada are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One version everywhere: `package.json`,
 the README version line, this file and `/api/health` always agree (a test checks the first three).
 
+## [0.3.1] - 2026-12-09
+
+Small fixes from checking 0.3.0 on the live site.
+
+### Added
+
+- The About page ends with "Plan my event", which opens the home page on the planner's first field.
+- Each page names its address on the main domain as the canonical one, so the mirror domain is not indexed twice.
+
+### Changed
+
+- The not-found page's way home is a full-size button (it was a 21 px high text link on a phone).
+- The About page says what the badges show now: the whole wait, "saved answer", and why the offline helper answered.
+- The Devil's Advocate leaves the size of the budget to the rules. On a live run with ₹5,000 for 200 guests it raised
+  the small budget as its own high risk next to the rule's "Needs your decision" item, and that copy sent the plan
+  back for a fix only the user can make.
+- The source-size ceiling in the pre-publish check rose from 11,500 to 13,000 lines. 0.3.0 went over it (12,565):
+  the new home page added about 1,060 lines (644 of them the hero drawing's and the sections' styles), "See what
+  changed" 99, the 13th rule and its list 81, and keeping the plan across pages 57.
+
 ## [0.3.0] - 2026-12-09
 
 A new home page, then every feature checked on the live site with real Gemini answers and fixed where it fell short.

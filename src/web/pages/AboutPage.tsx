@@ -7,11 +7,14 @@
  * from the contract, never retyped.
  */
 import type { ReactElement } from 'react';
+import { Link } from 'react-router-dom';
 import { PRODUCT } from '../../core/product.js';
 import { MAX_FIX_ROUNDS } from '../../core/schemas/index.js';
 import { AiSetupNote } from '../components/AiSetupNote.js';
 import { Card } from '../components/Card.js';
+import { ELEMENT_IDS } from '../lib/element-ids.js';
 import { usePageTitle } from '../lib/use-page-title.js';
+import { SUBMIT_LABEL } from '../planner/labels.js';
 
 /** What each of the three agents does, with the real number of fix rounds. */
 function AgentsCard(): ReactElement {
@@ -67,7 +70,7 @@ function ChecksCard(): ReactElement {
 }
 
 export function AboutPage(): ReactElement {
-  usePageTitle('About');
+  usePageTitle('About', '/about');
   return (
     <div className="stack reading">
       <h1>How {PRODUCT.name} works</h1>
@@ -82,9 +85,10 @@ export function AboutPage(): ReactElement {
 
       <Card title="Who wrote each answer">
         <p>
-          Every turn carries a badge. “with Gemini” names the model and how long it took. “Offline
-          helper” means fixed rules answered, because the AI was unavailable or its draft failed a
-          check. The planner never stops working when the AI does.
+          Every turn carries a badge. “with Gemini” names the model and how long the whole wait
+          took, or “saved answer” when the server already had that answer. “Offline helper” means
+          fixed rules answered, and says why: no AI key, today’s free allowance used up, the AI did
+          not answer, or its answer broke a rule. The planner never stops working when the AI does.
         </p>
       </Card>
 
@@ -103,6 +107,11 @@ export function AboutPage(): ReactElement {
       </Card>
 
       <p>Information, not advice: confirm venue rules, permissions and prices locally.</p>
+      <p>
+        <Link className="button button--primary" to={`/#${ELEMENT_IDS.planner}`}>
+          {SUBMIT_LABEL}
+        </Link>
+      </p>
     </div>
   );
 }

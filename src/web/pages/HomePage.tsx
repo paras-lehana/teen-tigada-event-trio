@@ -4,23 +4,29 @@
  * Responsibility: the order a first-time visitor needs. The hero states the job, proves it with
  * an example run and offers the action; "How it works" names the three agents; the planner does
  * the job; the rule list and the questions answer the doubts; the closing band repeats the
- * action. Boundary: composition only. The planner owns its state, and the words live in
- * home/home-content.ts.
+ * action. Arriving from another page with #plan (the About page's closing link) jumps to the
+ * planner's first field. Boundary: composition only. The planner owns its state, and the words
+ * live in home/home-content.ts.
  */
-import type { ReactElement } from 'react';
+import { type ReactElement, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Faq } from '../home/Faq.js';
 import { FinalCall } from '../home/FinalCall.js';
 import { HeroSlip } from '../home/HeroSlip.js';
 import { HowItWorks } from '../home/HowItWorks.js';
 import { HERO_PROOFS } from '../home/home-content.js';
-import { PlanLink } from '../home/PlanLink.js';
+import { PlanLink, jumpToPlanner } from '../home/PlanLink.js';
 import { RuleChecks } from '../home/RuleChecks.js';
 import { ELEMENT_IDS } from '../lib/element-ids.js';
 import { usePageTitle } from '../lib/use-page-title.js';
 import { PlannerJob } from '../planner/PlannerJob.js';
 
 export function HomePage(): ReactElement {
-  usePageTitle('Plan your event');
+  usePageTitle('Plan your event', '/');
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === `#${ELEMENT_IDS.planner}`) jumpToPlanner();
+  }, [hash]);
   return (
     <div className="home">
       <section className="hero no-print" aria-labelledby="hero-title">
