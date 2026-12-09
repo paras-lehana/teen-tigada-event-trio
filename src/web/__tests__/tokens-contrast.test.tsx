@@ -53,6 +53,8 @@ const PAIRS: readonly Pair[] = [
     min: TEXT_MIN,
   })),
   ...['marigold', 'marigold-deep'].map((bg) => ({ fg: 'color-on-marigold', bg, min: TEXT_MIN })),
+  { fg: 'color-on-ink', bg: 'color-ink', min: TEXT_MIN },
+  ...['marigold', 'marigold-deep'].map((bg) => ({ fg: 'color-ink', bg, min: NON_TEXT_MIN })),
   ...['marigold-soft', 'color-accent-soft'].flatMap((bg) =>
     ['color-text', 'color-text-muted'].map((fg) => ({ fg, bg, min: TEXT_MIN })),
   ),

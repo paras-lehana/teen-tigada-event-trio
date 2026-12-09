@@ -6,24 +6,17 @@
  * submit are EventForm's and form-model.ts's; this file only draws the fields.
  */
 import type { ChangeEvent, ReactElement } from 'react';
-import { formatInr } from '../../../core/format.js';
-import {
-  EVENT_TYPES,
-  MAX_BUDGET_INR,
-  MAX_NOTES_CHARS,
-  MIN_BUDGET_INR,
-} from '../../../core/schemas/index.js';
+import { EVENT_TYPES, MAX_NOTES_CHARS } from '../../../core/schemas/index.js';
 import { Field, type FieldProps } from '../../components/Field.js';
 import { EVENT_TYPE_LABELS } from '../labels.js';
-import type { FieldErrors, FieldName, FormValues } from './form-model.js';
+import {
+  BUDGET_HINT,
+  type FieldErrors,
+  type FieldName,
+  type FormValues,
+  notesHint,
+} from './form-model.js';
 import { VenueChoice } from './VenueChoice.js';
-
-const BUDGET_HINT = `${formatInr(MIN_BUDGET_INR)} to ${formatInr(MAX_BUDGET_INR)}`;
-
-/** The notes field's hint: what to write, and how many of the allowed characters are used. */
-function notesHint(length: number): string {
-  return `Anything the team must respect, like “vegetarian food, ends by 9 PM”. ${String(length)} of ${String(MAX_NOTES_CHARS)} characters.`;
-}
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 

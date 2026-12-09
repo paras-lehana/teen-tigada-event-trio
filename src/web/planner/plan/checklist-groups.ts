@@ -2,7 +2,7 @@
  * The checklist as the reader should work through it: real due dates, grouped by how soon.
  *
  * Responsibility: a task's due date is the event date minus its `daysBefore`; tasks fall into
- * "This week", "Next 2 weeks", "Later" and "On the day" by how far the due date is from today.
+ * "Next 7 days", "In 8 to 21 days", "Later" and "On the day" by how far the due date is from today.
  * Boundary: pure; `today` is passed in (India's date), and the markup is ChecklistSection's.
  */
 import { addDaysIso } from '../../../core/dates.js';
@@ -13,13 +13,13 @@ const CHECKLIST_GROUP_IDS = ['week', 'fortnight', 'later', 'day'] as const;
 export type ChecklistGroupId = (typeof CHECKLIST_GROUP_IDS)[number];
 
 const CHECKLIST_GROUP_LABELS: Readonly<Record<ChecklistGroupId, string>> = {
-  week: 'This week',
-  fortnight: 'Next 2 weeks',
+  week: 'Next 7 days',
+  fortnight: 'In 8 to 21 days',
   later: 'Later',
   day: 'On the day',
 };
 
-/** A due date up to a week away is "this week"; up to three weeks away is "next 2 weeks". */
+/** A due date up to a week away is in the next 7 days; up to three weeks away, in 8 to 21. */
 const WEEK_DAYS = 7;
 const FORTNIGHT_END_DAYS = 21;
 
@@ -56,7 +56,7 @@ function groupOf(task: DueTask, today: string): ChecklistGroupId {
  * The non-empty groups in working order, each with its tasks by due date.
  * @example
  * groupChecklist(plan.checklist, '2026-12-30', '2026-12-09').map((group) => group.label);
- * // ['This week', 'Next 2 weeks', 'On the day']
+ * // ['Next 7 days', 'In 8 to 21 days', 'On the day']
  */
 export function groupChecklist(
   items: readonly ChecklistItem[],

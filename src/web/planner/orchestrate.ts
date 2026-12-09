@@ -136,7 +136,7 @@ async function reviewAndFix(run: RunState, drafted: Drafted): Promise<Checked | 
       run,
     );
     if (fix === undefined) return undefined;
-    turns.push(workhorseTurn(fix, round + 1, issues));
+    turns.push(workhorseTurn(fix, round + 1, issues, plan));
     plan = fix.plan;
   }
 }

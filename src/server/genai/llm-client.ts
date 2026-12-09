@@ -178,12 +178,14 @@ export function createLlmClient(options: LlmClientOptions): LlmClient {
     const order = failoverOrder(models, preferred).filter((model) => budget.available(model));
     if (order.length === 0) return err({ reason: 'daily_quota', hint: 'every model spent' });
     let last: LlmFailure = { reason: 'upstream_error', hint: 'no attempt made' };
+    const startedAt = now();
     for (const model of order) {
       if (req.signal?.aborted === true) return err({ reason: 'client_gone', hint: 'client left' });
       const outcome = await attemptModel(options, model, req);
       if (outcome.ok) {
         preferred = model;
-        return outcome;
+        // The badge shows what the reader waited, a timed-out model before this one included.
+        return ok({ ...outcome.value, latencyMs: Math.max(0, now() - startedAt) });
       }
       last = { reason: outcome.error.reason, hint: `${model}: ${outcome.error.hint}` };
       if (!outcome.error.retryable) break;

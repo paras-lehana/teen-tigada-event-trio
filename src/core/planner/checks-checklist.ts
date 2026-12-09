@@ -7,6 +7,7 @@
  * Boundary: pure rules over a `RuleContext`; they report, never repair.
  */
 import { BUDGET_CATEGORIES, type BudgetCategory, type ChecklistItem } from '../schemas/planner.js';
+import { countOf, daysLeftWords } from '../format.js';
 import { clipText } from '../text.js';
 import { CATEGORY_LABELS } from './event-types.js';
 import type { BudgetAmounts } from './plan-math.js';
@@ -37,8 +38,8 @@ const tooLateRule: Rule = ({ plan, daysLeft }) => {
     area: 'checklist',
     severity: 'high',
     fixBy: 'workhorse',
-    message: `${late.length} task(s) were due before today, e.g. "${clipText(first.task, QUOTED_TASK_CHARS)}" ${first.daysBefore} days ahead; ${daysLeft} days are left.`,
-    fix: `Compress them into the ${daysLeft} days left, most urgent first.`,
+    message: `${countOf(late.length, 'task')} ${late.length === 1 ? 'was' : 'were'} due before today, e.g. "${clipText(first.task, QUOTED_TASK_CHARS)}" ${countOf(first.daysBefore, 'day')} ahead; ${daysLeftWords(daysLeft)}.`,
+    fix: 'Move them into the time that is left, most urgent first.',
   });
 };
 

@@ -2,7 +2,7 @@
  * The provenance badge: who wrote an AI-backed answer, shown on every one.
  *
  * Responsibility: "Checked with Gemini · model · 1.2 s" for a model answer, "Offline helper ·
- * reason" for the deterministic twin, in two styles that differ by words and mark, not colour
+ * the server's reason" for the deterministic twin, in two styles that differ by words and mark, not colour
  * alone. Boundary: words come from lib/provenance.ts; e2e finds the badge by its
  * `badge--gemini` / `badge--offline` class, so keep those names.
  */
@@ -20,19 +20,13 @@ export interface ProvenanceBadgeProps {
   readonly provenance: Provenance;
   /** What the job did, in the past tense: "Planned", "Built", "Checked". */
   readonly verb: string;
-  /** Overrides the default offline reason when the caller knows it. */
-  readonly offlineReason?: string | undefined;
 }
 
-export function ProvenanceBadge({
-  provenance,
-  verb,
-  offlineReason,
-}: ProvenanceBadgeProps): ReactElement {
+export function ProvenanceBadge({ provenance, verb }: ProvenanceBadgeProps): ReactElement {
   return (
     <p className={`badge badge--${provenance.source}`}>
       <span aria-hidden="true">{SOURCE_MARKS[provenance.source]}</span>
-      <span>{provenanceWords(provenance, verb, offlineReason)}</span>
+      <span>{provenanceWords(provenance, verb)}</span>
     </p>
   );
 }

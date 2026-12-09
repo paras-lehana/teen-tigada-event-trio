@@ -8,6 +8,7 @@
  * Boundary: pure functions; the order of the turns and the requests belong to orchestrate.ts,
  * and the markup to Transcript.tsx.
  */
+import { countOf } from '../../core/format.js';
 import type {
   AdvocateResponse,
   EventPlan,
@@ -19,6 +20,7 @@ import type {
   WorkhorseResponse,
 } from '../../core/schemas/index.js';
 import { AGENTS, type AgentId } from './labels.js';
+import { planChanges } from './plan-changes.js';
 
 /**
  * How a review ended: the plan approved, sent back to the Workhorse for a fix, or stopped with
@@ -29,7 +31,13 @@ export type ReviewOutcome = 'approved' | 'sent-back' | 'stopped';
 /** What a turn can open up to show. */
 export type TurnDetail =
   | { readonly kind: 'steps'; readonly goal: string; readonly steps: readonly PlanStep[] }
-  | { readonly kind: 'plan'; readonly plan: EventPlan; readonly fixed: readonly ReviewIssue[] }
+  | {
+      readonly kind: 'plan';
+      readonly plan: EventPlan;
+      readonly fixed: readonly ReviewIssue[];
+      /** A fix round's differences from the plan sent back (plan-changes.ts); empty for a draft. */
+      readonly changes: readonly string[];
+    }
   | {
       readonly kind: 'review';
       readonly outcome: ReviewOutcome;
@@ -45,15 +53,6 @@ export interface Turn {
   readonly summary: string;
   readonly details: TurnDetail;
   readonly provenance: Provenance;
-}
-
-/**
- * "1 problem", "3 problems".
- * @example
- * countOf(3, 'problem'); // '3 problems'
- */
-export function countOf(count: number, noun: string): string {
-  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /**
@@ -88,14 +87,16 @@ export function mastermindTurn(response: MastermindResponse): Turn {
 }
 
 /**
- * The Workhorse's turn: the first draft (round 0, `fixed` empty) or a fix of the listed issues.
+ * The Workhorse's turn: the first draft (round 0, `fixed` empty) or a fix of the listed issues
+ * in the plan sent back (`previous`).
  * @example
- * workhorseTurn(response, 1, issues).summary; // 'Workhorse fixed 3 problems'
+ * workhorseTurn(response, 1, issues, sentBack).summary; // 'Workhorse fixed 3 problems'
  */
 export function workhorseTurn(
   response: WorkhorseResponse,
   round: number,
   fixed: readonly ReviewIssue[],
+  previous?: EventPlan,
 ): Turn {
   const name = AGENTS.workhorse.name;
   return {
@@ -106,7 +107,12 @@ export function workhorseTurn(
       round === 0
         ? `${name} drafted the schedule, budget and checklist`
         : `${name} fixed ${countOf(fixed.length, 'problem')}`,
-    details: { kind: 'plan', plan: response.plan, fixed },
+    details: {
+      kind: 'plan',
+      plan: response.plan,
+      fixed,
+      changes: previous === undefined ? [] : planChanges(previous, response.plan),
+    },
     provenance: response.provenance,
   };
 }

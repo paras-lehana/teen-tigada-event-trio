@@ -29,12 +29,21 @@ export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export const PROVENANCE_SOURCES = ['gemini', 'offline'] as const;
 export type ProvenanceSource = (typeof PROVENANCE_SOURCES)[number];
 
+/**
+ * Why the offline helper answered, in the reader's terms: no AI key is set up, today's free
+ * allowance is spent, the AI was busy or slow, or code rejected what the AI proposed.
+ */
+export const OFFLINE_REASONS = ['not_set_up', 'quota', 'unavailable', 'rejected'] as const;
+export type OfflineReason = (typeof OFFLINE_REASONS)[number];
+
 export const provenanceSchema = z.strictObject({
   source: z.enum(PROVENANCE_SOURCES),
   /** The model that answered; absent for offline answers. */
   model: modelIdSchema.optional(),
-  /** Wall time of the model call, measured by the server. */
+  /** Wall time of the model call, measured by the server; absent for a saved answer. */
   latencyMs: z.number().int().min(0).max(MAX_LATENCY_MS).optional(),
+  /** Why the offline helper answered; absent for model answers. */
+  reason: z.enum(OFFLINE_REASONS).optional(),
 });
 export type Provenance = z.infer<typeof provenanceSchema>;
 

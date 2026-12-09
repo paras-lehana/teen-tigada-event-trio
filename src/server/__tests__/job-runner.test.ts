@@ -83,7 +83,7 @@ describe('createJobRunner', () => {
     const { outcome, logs } = run(llm);
     expect(await outcome).toEqual({
       output: { echo: 'offline hi' },
-      provenance: { source: 'offline' },
+      provenance: { source: 'offline', reason: 'rejected' },
       fallbackReason: 'guard_rejected',
     });
     expect(logs.lines[0]).toContain('"severity":"WARNING"');

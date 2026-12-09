@@ -114,7 +114,7 @@ const TURNS = {
   mind: mastermindTurn(MIND),
   draft: workhorseTurn(DRAFT, 0, []),
   sentBack: advocateTurn(SENT_BACK, 0, true),
-  fixed: workhorseTurn(FIXED, 1, [issueFixture()]),
+  fixed: workhorseTurn(FIXED, 1, [issueFixture()], DRAFT.plan),
   approved: advocateTurn(APPROVED, 1, false),
 };
 
@@ -165,7 +165,7 @@ describe('runTrio: a full run', () => {
     await runScripted();
     const turns: Turn[] = [TURNS.mind, TURNS.draft, advocateTurn(back, 0, true)];
     for (let round = 1; round <= MAX_FIX_ROUNDS; round += 1) {
-      turns.push(workhorseTurn(DRAFT, round, [issueFixture()]));
+      turns.push(workhorseTurn(DRAFT, round, [issueFixture()], DRAFT.plan));
       turns.push(advocateTurn(back, round, round < MAX_FIX_ROUNDS));
     }
     expect(reports.at(-1)).toStrictEqual(finished(turns, DRAFT.plan, back.review));

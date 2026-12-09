@@ -14,9 +14,9 @@ import { AgentAvatar } from './AgentAvatar.js';
 export type AgentStatus = 'waiting' | 'working' | 'done';
 
 const AGENT_STATUS_WORDS: Readonly<Record<AgentStatus, string>> = {
-  waiting: 'Waiting for a turn',
-  working: 'Working now',
-  done: 'Has spoken',
+  waiting: 'Waiting',
+  working: 'Working',
+  done: 'Done',
 };
 
 export interface AgentCardProps {

@@ -8,7 +8,13 @@
  * provenance badge is found by its documented class, because its words change with the model.
  */
 import { readFileSync } from 'node:fs';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import {
+  type ConsoleMessage,
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 /** Routes a visitor can reach, plus a path that must render the 404 page. */
 export const ROUTES = { home: '/', about: '/about', missing: '/no-such-page' } as const;
@@ -61,15 +67,26 @@ function readPackageVersion(): string {
 }
 
 /**
+ * True for the one expected console error: the browser's own notice that the wrong address
+ * (ROUTES.missing) answered with status 404, which the server sends on purpose.
+ */
+function isExpectedNotFound(message: ConsoleMessage): boolean {
+  const { url } = message.location();
+  if (!message.text().includes('status of 404') || !URL.canParse(url)) return false;
+  return new URL(url).pathname === ROUTES.missing;
+}
+
+/**
  * Every test gets a console guard: an error logged by the page (a CSP refusal, a failed
- * request, an uncaught exception) fails the test that caused it, after its own steps ran.
+ * request, an uncaught exception) fails the test that caused it, after its own steps ran. The
+ * wrong address's own 404 status is the only exception (isExpectedNotFound).
  */
 export const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
+        if (message.type() === 'error' && !isExpectedNotFound(message)) errors.push(message.text());
       });
       page.on('pageerror', (error) => errors.push(error.message));
       await use(errors);

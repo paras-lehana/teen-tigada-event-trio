@@ -3,7 +3,8 @@
  *
  * Responsibility: one look for actions (primary or secondary), at least 44 px, and a busy state
  * that uses aria-disabled instead of `disabled`, so a keyboard or screen-reader user who just
- * pressed it keeps focus on it and hears it is unavailable. Boundary: while busy, the click (and
+ * pressed it keeps focus on it and hears it is unavailable; a turning ring shows it too, and the
+ * label stays the same so the button's name does not change under the reader's focus. Boundary: while busy, the click (and
  * the form submit it would start) is swallowed here; the caller decides what busy means.
  */
 import type { ButtonHTMLAttributes, MouseEvent, ReactElement, ReactNode } from 'react';
@@ -47,6 +48,7 @@ export function Button({
       aria-disabled={busy ? true : undefined}
       onClick={handleClick}
     >
+      {busy ? <span className="button__spinner" aria-hidden="true" /> : null}
       {children}
     </button>
   );

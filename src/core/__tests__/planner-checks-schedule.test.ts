@@ -2,7 +2,8 @@
  * Tests for the schedule rules.
  *
  * Responsibility: each schedule rule (end before start, order, overlap, 14 hours, the outdoor
- * quiet hours) fires on a plan that breaks it and stays silent otherwise. Boundary: pure; plans
+ * quiet hours, an outdoor start too late for the usual programme) fires on a plan or event that
+ * breaks it and stays silent otherwise. Boundary: pure; plans
  * are the offline draft with its schedule changed.
  */
 import { describe, expect, it } from 'vitest';
@@ -58,5 +59,29 @@ describe('schedule rules', () => {
     const edge = withSchedule([item('06:00', '22:00', 'All day')]);
     expect(idsOf(reviewPlan(outdoor, edge, TODAY))).not.toContain('schedule-quiet-hours');
     expect(idsOf(reviewPlan(event, late, TODAY))).not.toContain('schedule-quiet-hours');
+  });
+
+  it.each([
+    ['21:30', 'high', '30 minutes'],
+    ['19:00', 'medium', '3 hours'],
+    ['23:00', 'high', 'no time'],
+  ] as const)(
+    'asks the reader about an outdoor office party starting at %s (%s)',
+    (startTime, severity, room) => {
+      const party = eventOf({ eventType: 'office_party', venue: 'outdoor', startTime });
+      const found = issueById(reviewPlan(party, goodPlan(party), TODAY), 'schedule-late-start');
+      expect(found).toMatchObject({ area: 'schedule', severity, fixBy: 'you' });
+      expect(found?.message).toContain(`leaves ${room} before loudspeakers must stop at 10 PM`);
+      expect(found?.fix).toContain('Start by 18:30');
+    },
+  );
+
+  it('leaves an outdoor start with room for the programme, and any indoor start, alone', () => {
+    const onTime = eventOf({ eventType: 'office_party', venue: 'outdoor', startTime: '18:30' });
+    expect(idsOf(reviewPlan(onTime, goodPlan(onTime), TODAY))).not.toContain('schedule-late-start');
+    const indoors = eventOf({ eventType: 'office_party', venue: 'indoor', startTime: '21:30' });
+    expect(idsOf(reviewPlan(indoors, goodPlan(indoors), TODAY))).not.toContain(
+      'schedule-late-start',
+    );
   });
 });

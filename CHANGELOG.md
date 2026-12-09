@@ -5,6 +5,53 @@ All notable changes to Teen Tigada are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One version everywhere: `package.json`,
 the README version line, this file and `/api/health` always agree (a test checks the first three).
 
+## [0.3.0] - 2026-12-09
+
+A new home page, then every feature checked on the live site with real Gemini answers and fixed where it fell short.
+
+### Added
+
+- A home page that shows the idea before the form: an illustrated example run (the Devil's Advocate strikes a DJ
+  night past 10 PM, the Workhorse fixes it, the plan is stamped approved), the three agents step by step, the 13 rules
+  code checks on every plan, eight common questions and a closing call with the saying the name comes from. Its
+  motion plays only when reduced motion is off, and printing gives only the plan.
+- A 13th rule: an outdoor start time that leaves less room before 10 PM than the event usually runs is flagged for
+  you, with the latest start that fits.
+- "See what changed" on each Workhorse fix lists the real differences: schedule blocks moved, added or dropped; budget
+  lines raised, cut, given a new note, added or dropped; tasks added, dropped or due on another day.
+- The offline helper's badge says why it answered: no AI key on the server, today's free allowance used up, the AI
+  did not answer, or the AI's answer broke a rule.
+- The form refuses a start time (typed, or the usual one for the event) that has already passed when the event is
+  today.
+
+### Changed
+
+- A plan with decisions left for you reads "Approved, with decisions for you" in the headline, the transcript, the
+  copied and downloaded text and the share message, instead of "passed every check".
+- After a fix, the AI's risks keep their own severity and are shown as advice; as before, only the rules can send a
+  fixed plan back.
+- The model is told not to invent names or guest groups, to fund every paid item in the schedule, to add a meal when
+  the day runs through lunch or dinner, to judge weather only from the month (the city is not known) and to raise
+  allergies or special diets only when the notes mention food needs.
+- The share message carries the site link, the schedule with start and end times, the budget split and where the plan
+  stands; the calendar entry lists every block's start and end.
+- The samples are dated far enough ahead that they never trip the short-notice warning.
+- Short notice is rated high when less than a third of the usual planning time is left; "the event is today",
+  "1 day is left" and "1 guest" read correctly.
+- Dates read "Wed, 30 Dec 2026"; the checklist groups are "Next 7 days", "In 8 to 21 days", "Later" and "On the day";
+  a due date in another year shows the year.
+- On a phone, the three agent cards shrink into one row once a run starts, so the progress line stays on screen, and
+  the busy button shows a turning ring.
+- The form, the transcript and the plan stay when you visit the About page and come back.
+- A Gemini badge's time covers the whole wait, including a failover to the second model; an answer the server already
+  had says "saved answer".
+- The notes field says that phone numbers, emails and ID numbers are hidden before the AI sees them.
+
+### Fixed
+
+- A wrong address shows the app's own not-found page with a real 404 status instead of 200.
+- An approval's notes open as "See the notes", not "See the problems".
+
 ## [0.2.2] - 2026-12-09
 
 A second clean-up, one area at a time, again with no change to what you see or to what the model receives: the page

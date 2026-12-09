@@ -58,8 +58,9 @@ describe('buildReview', () => {
     };
     expect(buildReview(event, plan, TODAY, risks, 0).verdict).toBe('send_back');
     const later = buildReview(event, plan, TODAY, risks, 1);
-    expect(later.issues.at(-1)).toMatchObject({ id: 'risk-1', severity: 'low', source: 'model' });
+    expect(later.issues.at(-1)).toMatchObject({ id: 'risk-1', severity: 'high', source: 'model' });
     expect(later.verdict).toBe(verdictFor(reviewPlan(event, plan, TODAY)));
+    expect(later.verdict).toBe('approved');
   });
 
   it('caps the list at the contract limit, keeping rule issues first', () => {

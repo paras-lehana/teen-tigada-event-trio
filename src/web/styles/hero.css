@@ -1,17 +1,16 @@
 /**
- * The home hero: its invitation-card panel, the eyebrow, title and proofs, and the layout around
- * its drawing of the three agents.
+ * The home hero: an invitation-card panel with the job, the action, the proofs and the plan slip.
  *
- * Responsibility: phone first: copy, then the drawing; side by side from 60rem. Boundary: reads
- * tokens.css only; the drawing and its animation are hero-art.css, and the header's toran and
- * brand mark are header.css.
+ * Responsibility: phone first as rows (eyebrow, title, lead, actions, proofs, then the slip and
+ * its caption); copy and slip side by side from 60rem. Boundary: reads tokens.css only; the slip
+ * and its one-time animation are hero-slip.css, and the header's toran is header.css.
  */
 .hero {
   position: relative;
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
   align-items: center;
-  padding: var(--space-5);
+  padding: var(--space-6) var(--space-4) var(--space-5);
   border-radius: calc(var(--radius-card) + 6px);
   background:
     radial-gradient(120% 90% at 100% 0%, var(--agent-mastermind-soft) 0%, transparent 60%),
@@ -21,34 +20,68 @@
   overflow: hidden;
 }
 
+/* The invitation card's inner rule: a dashed marigold frame a few pixels in (decoration). */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1.5px dashed light-dark(rgb(217 98 11 / 35%), rgb(255 176 46 / 30%));
+  border-radius: calc(var(--radius-card) - 2px);
+  pointer-events: none;
+}
+
 .hero > * {
+  position: relative;
   min-width: 0;
 }
 
 .hero__eyebrow {
   display: inline-block;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
+  background: var(--color-surface);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-style: italic;
 }
 
 .hero__title {
+  margin-bottom: var(--space-4);
   font-size: var(--text-hero);
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
 }
 
-/* The highlighted words: a marigold brush stroke under them, drawn by a gradient. */
+/* The highlighted words: a marigold brush stroke along their lower half, on every line they
+   wrap to (a sized gradient, so the stroke stays inside its own line box). */
 .hero__mark {
   background: linear-gradient(
-      transparent 62%,
-      light-dark(rgb(242 154 18 / 45%), rgb(255 176 46 / 35%)) 62%
+      light-dark(rgb(242 154 18 / 55%), rgb(255 176 46 / 40%)),
+      light-dark(rgb(242 154 18 / 55%), rgb(255 176 46 / 40%))
     )
-    no-repeat;
+    no-repeat 0 78% / 100% 0.3em;
+  box-decoration-break: clone;
+}
+
+.hero__lead {
+  max-width: 38rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.hero__actions > .button {
+  flex: 1 1 13rem;
+  min-height: 3.25rem;
 }
 
 .hero__proofs {
@@ -78,18 +111,41 @@
   transform: translateY(-2px) rotate(45deg);
 }
 
-.hero__art {
-  justify-self: center;
-  width: min(100%, 19rem);
+.hero__figure {
+  margin: 0;
+}
+
+.hero__caption {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* The primary link's arrow nudges forward on hover (motion only where it is wanted). */
+.plan-link__arrow {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.plan-link:hover .plan-link__arrow {
+  transform: translateX(4px);
 }
 
 @media (min-width: 60rem) {
   .hero {
-    grid-template-columns: 1.55fr 1fr;
-    padding: var(--space-7) var(--space-7) var(--space-6);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: var(--space-7);
+    padding: var(--space-7);
   }
 
-  .hero__art {
-    width: min(100%, 26rem);
+  .hero__actions > .button {
+    flex: 0 0 auto;
   }
 }

@@ -9,8 +9,8 @@
 import type { ReactElement } from 'react';
 import type { Review, ReviewIssue } from '../../../core/schemas/index.js';
 import { IssueList } from '../IssueList.js';
-import { ISSUE_GROUP_TITLES, VERDICT_WORDS } from '../labels.js';
-import { reviewBuckets } from './plan-view-model.js';
+import { ISSUE_GROUP_TITLES, STANDING_WORDS } from '../labels.js';
+import { planStanding, reviewBuckets } from './plan-view-model.js';
 
 interface IssueGroupProps {
   /** The group's modifier class, which sets its accent. */
@@ -39,7 +39,7 @@ export interface CheckedSectionProps {
 
 export function CheckedSection({ review }: CheckedSectionProps): ReactElement {
   const { needsYou, stillOpen, worthChecking } = reviewBuckets(review);
-  const words = VERDICT_WORDS[review.verdict];
+  const words = STANDING_WORDS[planStanding(review)];
   const nothingOpen = [needsYou, stillOpen, worthChecking].every((issues) => issues.length === 0);
   return (
     <div className="stack">

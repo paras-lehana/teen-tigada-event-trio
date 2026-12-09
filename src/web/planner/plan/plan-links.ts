@@ -2,7 +2,8 @@
  * The plan's outward links: Google Calendar and WhatsApp.
  *
  * Responsibility: the "Add to Google Calendar" link for the event day (first start to last end of
- * the schedule, all-day when the schedule gives no same-day span) and the "Share on WhatsApp"
+ * the schedule, all-day when the schedule gives no same-day span, with every block's start and
+ * end in the details) and the "Share on WhatsApp"
  * link, both from core's key-free link builders. Boundary: pure; opening a link is the reader's
  * click on a normal anchor.
  */
@@ -14,7 +15,7 @@ import {
 import { EVENT_TYPE_LABELS } from '../labels.js';
 import type { TrioResult } from '../orchestrate.js';
 import { scheduleSpan, sortedSchedule } from './plan-view-model.js';
-import { shareSummary } from './plan-text.js';
+import { scheduleLine, shareSummary } from './plan-text.js';
 
 /**
  * Google Calendar's "add event" link for the event day.
@@ -27,18 +28,16 @@ export function calendarLink(result: TrioResult): string {
   return calendarTemplateLink({
     title: `${EVENT_TYPE_LABELS[event.eventType]} (${PRODUCT.name} plan)`,
     isoDate: event.date,
-    details: sortedSchedule(plan)
-      .map((item) => `${item.start} ${item.title}`)
-      .join('\n'),
+    details: sortedSchedule(plan).map(scheduleLine).join('\n'),
     ...(span ?? {}),
   });
 }
 
 /**
- * The WhatsApp share link with the short summary filled in.
+ * The WhatsApp share link with the plan's message filled in; `siteUrl` is where it was planned.
  * @example
- * whatsappLink(result); // 'https://wa.me/?text=College%20fest%20on%20…'
+ * whatsappLink(result, 'https://teen-tigada.lehana.in'); // 'https://wa.me/?text=College%20fest%20on%20…'
  */
-export function whatsappLink(result: TrioResult): string {
-  return whatsappShareLink(shareSummary(result));
+export function whatsappLink(result: TrioResult, siteUrl: string): string {
+  return whatsappShareLink(shareSummary(result, siteUrl));
 }

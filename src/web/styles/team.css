@@ -9,21 +9,27 @@
  */
 .agent-card--mastermind,
 .turn--mastermind,
-.team-empty-art__dot--mastermind {
+.team-empty-art__dot--mastermind,
+.slip-turn--mastermind,
+.how-step--mastermind {
   --agent-color: var(--agent-mastermind);
   --agent-soft: var(--agent-mastermind-soft);
 }
 
 .agent-card--workhorse,
 .turn--workhorse,
-.team-empty-art__dot--workhorse {
+.team-empty-art__dot--workhorse,
+.slip-turn--workhorse,
+.how-step--workhorse {
   --agent-color: var(--agent-workhorse);
   --agent-soft: var(--agent-workhorse-soft);
 }
 
 .agent-card--advocate,
 .turn--advocate,
-.team-empty-art__dot--advocate {
+.team-empty-art__dot--advocate,
+.slip-turn--advocate,
+.how-step--advocate {
   --agent-color: var(--agent-advocate);
   --agent-soft: var(--agent-advocate-soft);
 }

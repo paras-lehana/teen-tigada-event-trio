@@ -7,7 +7,7 @@
  * calls the relative path /api.
  */
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 /** The server's local origin (its PORT default), used by the dev proxy only. */
 const LOCAL_API_ORIGIN = 'http://localhost:8080';
@@ -22,9 +22,44 @@ const REACT_VENDOR_MODULES =
 /** zod, which the web uses to check every API response; it too changes only on an upgrade. */
 const SCHEMA_VENDOR_MODULES = /[\\/]node_modules[\\/]zod[\\/]/;
 
+/** The Latin part of the display face, the one every page's headings need first. */
+const DISPLAY_FONT_FILE = /eczar-latin-wght-normal-[\w-]+\.woff2$/;
+
+/**
+ * Preload the headings' Latin font file, whose hashed name exists only after bundling.
+ * Efficiency: the browser fetches it with the HTML instead of after the CSS, so the hero title
+ * swaps to its own face sooner and moves less.
+ */
+function preloadDisplayFont(): Plugin {
+  return {
+    name: 'preload-display-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        const file = Object.keys(context.bundle ?? {}).find((name) => DISPLAY_FONT_FILE.test(name));
+        if (file === undefined) return [];
+        return [
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `/${file}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+            },
+            injectTo: 'head',
+          },
+        ];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: 'src/web',
-  plugins: [react()],
+  plugins: [react(), preloadDisplayFont()],
   build: {
     // Relative to `root`: the server serves dist/web from the repository root.
     outDir: '../../dist/web',

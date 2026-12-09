@@ -97,6 +97,25 @@ describe('createLlmClient failover', () => {
     expect(calls).toEqual(['m1', 'm2', 'm2']);
   });
 
+  it('times the whole wait, the failed model included, and sends no time for a saved answer', async () => {
+    const FAILED_MS = 700;
+    const ANSWER_MS = 300;
+    const { llm, clock } = setup({
+      m1: () => {
+        clock.advance(FAILED_MS);
+        return status(503)();
+      },
+      m2: () => {
+        clock.advance(ANSWER_MS);
+        return answer(GOOD)();
+      },
+    });
+    const first = await llm.generateJson(req('k'));
+    expect(first.ok && first.value.latencyMs).toBe(FAILED_MS + ANSWER_MS);
+    const saved = await llm.generateJson(req('k'));
+    expect(saved.ok && saved.value).not.toHaveProperty('latencyMs');
+  });
+
   it('reports a network failure on every model as an upstream error', async () => {
     const { llm } = setup({});
     const result = await llm.generateJson(req('k'));

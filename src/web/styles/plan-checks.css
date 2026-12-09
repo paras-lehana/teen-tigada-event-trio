@@ -92,6 +92,11 @@
   background: var(--color-danger-soft);
 }
 
+.verdict--decide {
+  border-left-color: var(--marigold-deep);
+  background: var(--marigold-soft);
+}
+
 .group-title {
   margin: 0 0 var(--space-2);
 }

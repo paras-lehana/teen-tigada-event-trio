@@ -59,8 +59,18 @@ describe('words', () => {
     expect(provenanceWords({ source: 'gemini', model: 'm', latencyMs: 900 }, 'Drafted')).toBe(
       'Drafted with Gemini · m · 0.9 s',
     );
-    expect(provenanceWords({ source: 'offline' }, 'Drafted', 'no key')).toBe(
-      'Offline helper · no key',
+    expect(provenanceWords({ source: 'offline', reason: 'not_set_up' }, 'Drafted')).toBe(
+      'Offline helper · no AI key is set up on this server',
+    );
+  });
+
+  it.each([
+    ['quota', 'today’s free AI allowance is used up'],
+    ['unavailable', 'the AI did not answer'],
+    ['rejected', 'the AI’s answer broke a rule, so tested rules answered'],
+  ] as const)('says why the offline helper answered (%s)', (reason, words) => {
+    expect(provenanceWords({ source: 'offline', reason }, 'Built')).toBe(
+      `Offline helper · ${words}`,
     );
   });
 

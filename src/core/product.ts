@@ -12,3 +12,9 @@ export const PRODUCT = {
   pitch:
     'Three AI agents plan your event together and check each other, so the schedule, budget split and checklist come out right.',
 } as const;
+
+/**
+ * The pages the web app has. The server answers these with the shell and status 200, and any
+ * other page path with the same shell (which renders the not-found page) and status 404.
+ */
+export const PAGE_PATHS: readonly string[] = ['/', '/about'];

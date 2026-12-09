@@ -7,10 +7,13 @@ import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { addDaysIso } from '../../core/dates.js';
+import { EVENT_PROFILES } from '../../core/planner/event-types.js';
+import { daysLeft } from '../../core/planner/plan-math.js';
 import { PRODUCT } from '../../core/product.js';
 import { MAX_NOTES_CHARS } from '../../core/schemas/index.js';
 import { indiaToday } from '../lib/india-time.js';
 import { TRIO_PATHS } from '../planner/api.js';
+import { EMPTY_FORM, validateForm } from '../planner/form/form-model.js';
 import { renderApp, sentBody, stubFetch } from './helpers.js';
 import { approvePath } from './planner-helpers.js';
 
@@ -27,7 +30,7 @@ describe('event form: opening state and samples', () => {
     stubFetch();
     renderApp('/');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Plan your event with a team of three AI agents that check each other',
+      'Plan your event with three AI agents that check each other',
     );
     expect(screen.getByLabelText(TYPE)).toHaveValue('');
     expect(screen.getByLabelText(DATE)).toHaveValue('');
@@ -43,17 +46,19 @@ describe('event form: opening state and samples', () => {
   });
 
   it.each([
-    ['College fest', 'college_fest', 21],
-    ['Workshop', 'workshop', 10],
-    ['Birthday party', 'birthday_party', 6],
-  ])('the %s sample fills the form from today without running it', async (label, type, days) => {
+    ['College fest', 'college_fest'],
+    ['Workshop', 'workshop'],
+    ['Birthday party', 'birthday_party'],
+  ] as const)('the %s sample fills the form from today without running it', async (label, type) => {
     const fetchMock = stubFetch();
     const user = userEvent.setup();
     renderApp('/');
     await user.click(screen.getByRole('button', { name: label }));
 
     expect(screen.getByLabelText(TYPE)).toHaveValue(type);
-    expect(screen.getByLabelText(DATE)).toHaveValue(addDaysIso(indiaToday(), days));
+    // A sample never starts short of time: its date leaves the event type's usual planning lead.
+    const date = screen.getByLabelText<HTMLInputElement>(DATE).value;
+    expect(daysLeft(indiaToday(), date)).toBeGreaterThanOrEqual(EVENT_PROFILES[type].minLeadDays);
     expect(screen.getByLabelText(BUDGET)).not.toHaveValue('');
     expect(screen.getByLabelText(GUESTS)).not.toHaveValue('');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -116,6 +121,34 @@ describe('event form: problems', () => {
     expect(screen.getByLabelText(DATE)).toHaveAccessibleDescription('Pick today or a later date.');
   });
 
+  it('refuses a start time, typed or usual, that has already passed today, and only then', () => {
+    const today = '2026-12-09';
+    const values = {
+      ...EMPTY_FORM,
+      eventType: 'meetup',
+      date: today,
+      budget: '50000',
+      guests: '40',
+      startTime: '09:00',
+    };
+    expect(validateForm(values, today, '10:15')).toEqual({
+      ok: false,
+      errors: {
+        startTime:
+          'The start time has passed: it is already 10:15 in India today. Pick a later start time or another day.',
+      },
+    });
+    expect(validateForm(values, today, '09:00').ok).toBe(true);
+    // No time typed: a meetup's usual 17:30 start is checked instead.
+    const untimed = { ...values, startTime: '' };
+    expect(validateForm(untimed, today, '17:00').ok).toBe(true);
+    expect(validateForm(untimed, today, '21:00')).toMatchObject({
+      ok: false,
+      errors: { startTime: expect.stringMatching(/^This kind of event usually starts at 17:30/) },
+    });
+    expect(validateForm({ ...values, date: addDaysIso(today, 1) }, today, '23:00').ok).toBe(true);
+  });
+
   it('counts the notes as they are typed', async () => {
     stubFetch();
     const user = userEvent.setup();
@@ -157,10 +190,12 @@ describe('event form: sending', () => {
 
     expect(submit).toHaveAttribute('aria-disabled', 'true');
     expect(submit).toHaveFocus();
+    expect(submit.querySelector('.button__spinner')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('region', { name: 'Your team' })).toHaveClass('team-room--running');
     expect(screen.getByRole('status')).toHaveTextContent(
       'Mastermind is splitting the job into steps…',
     );
-    expect(screen.getByText('Working now')).toBeInTheDocument();
+    expect(screen.getByText('Working')).toBeInTheDocument();
     await user.click(submit);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

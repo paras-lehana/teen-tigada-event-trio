@@ -468,11 +468,11 @@ The app's own prompts are part of the product, so they are shown as they are. Al
 browser sends back) are cleaned of personal details and fenced as data with a fresh marker per request, and the reply
 must match a fixed JSON shape before code checks it.
 
-| Job              | Route                       | What the prompt makes sure of                                                                                                                                                             |
-| ---------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mastermind       | `POST /api/trio/mastermind` | 3 to 6 steps covering the schedule, the budget and the checklist; the event's facts, India's date today and the days left                                                                 |
-| Workhorse        | `POST /api/trio/workhorse`  | Whole rupees adding up exactly to the budget, at least 5% contingency, the food floor per guest, 24-hour times, the 22:00 outdoor rule; for a fix, the previous plan and every open issue |
-| Devil's Advocate | `POST /api/trio/advocate`   | Soft risks only (the rules own every number), at most four, no figure that is not in the facts or the plan                                                                                |
+| Job              | Route                       | What the prompt makes sure of                                                                                                                                                                                                                                                  |
+| ---------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mastermind       | `POST /api/trio/mastermind` | 3 to 6 steps covering the schedule, the budget and the checklist; the event's facts, India's date today and the days left                                                                                                                                                      |
+| Workhorse        | `POST /api/trio/workhorse`  | Whole rupees adding up exactly to the budget, at least 5% contingency, the food floor per guest, 24-hour times, the 22:00 outdoor rule, a budget line for every paid item, a meal across lunch or dinner, no invented names; for a fix, the previous plan and every open issue |
+| Devil's Advocate | `POST /api/trio/advocate`   | Soft risks only (the rules own every number), at most four, no figure that is not in the facts or the plan, weather from the month only, allergies only when the notes mention food                                                                                            |
 
 The Devil's Advocate's rules, as the code sends them:
 
@@ -481,7 +481,10 @@ You are the Devil's Advocate of a three-agent event-planning team. Code has alre
 List at most 4 soft risks the rules cannot see: weather, permissions and licences, safety and crowding, food and dietary needs, accessibility, and anything in the user notes that the plan ignores.
 Severity: "high" only for a real danger or a likely failure of the event, "medium" for something the plan should add, "low" for a nice-to-have. Skip any risk that a checklist task or schedule item already covers, even in other words; return an empty list when the plan already handles these.
 Do not state any number that is not in the facts or the plan.
+The city is not known: judge the weather only from the month and whether the venue is indoors or outdoors, and never name a place.
+Raise allergies or special diets only when the user notes mention food needs; raise children, elderly or disabled guests only when the notes mention them.
 ```
 
 Model: gemini-3.5-flash-lite, failing over to gemini-3.1-flash-lite, on the Gemini API free tier, called only from the
-server. If the model is busy, each agent's rule-based twin answers, labelled "Offline helper", instead of an error.
+server. If the model is busy, each agent's rule-based twin answers, labelled "Offline helper" with the reason, instead
+of an error.

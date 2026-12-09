@@ -2,13 +2,15 @@
  * Schedule rules: is the event day possible, in order and within the law?
  *
  * Responsibility: catch blocks that end before they start, blocks listed out of order, blocks
- * that overlap, a day longer than 14 hours, and an outdoor block inside the quiet hours (India's
+ * that overlap, a day longer than 14 hours, an outdoor block inside the quiet hours (India's
  * Noise Pollution (Regulation and Control) Rules, 2000 bar loudspeakers in the open from 10 PM
- * to 6 AM). Boundary: pure rules over a `RuleContext`; times are same-day HH:MM, so a block that
- * crosses midnight counts as ending before it starts.
+ * to 6 AM), and an outdoor start too late for the usual programme before those hours begin (the
+ * reader's to change, so it never sends the plan back). Boundary: pure rules over a
+ * `RuleContext`; times are same-day HH:MM, so a block that crosses midnight counts as ending
+ * before it starts.
  */
-import { MINUTES_PER_HOUR, minutesOfDay } from '../dates.js';
-import { roundTo } from '../format.js';
+import { MINUTES_PER_HOUR, clockOf, minutesOfDay } from '../dates.js';
+import { countOf, roundTo } from '../format.js';
 import type { ScheduleItem } from '../schemas/planner.js';
 import {
   MAX_EVENT_MINUTES,
@@ -18,6 +20,7 @@ import {
   QUIET_HOURS_START,
   QUIET_UNTIL_12H,
   QUIET_UNTIL_CLOCK,
+  eventStart,
 } from './plan-math.js';
 import { type Rule, ruleIssue } from './rule-issue.js';
 
@@ -120,6 +123,38 @@ const quietHoursRule: Rule = ({ event, plan }) => {
   });
 };
 
+/**
+ * A length of time in words: none, minutes under an hour, otherwise hours to one decimal.
+ * @example
+ * durationWords(30); // '30 minutes'
+ * durationWords(210); // '3.5 hours'
+ */
+function durationWords(minutes: number): string {
+  if (minutes <= 0) return 'no time';
+  if (minutes < MINUTES_PER_HOUR) return countOf(minutes, 'minute');
+  return countOf(roundTo(minutes / MINUTES_PER_HOUR, 1), 'hour');
+}
+
+/** Minutes from a start time until the quiet hours begin; none when it starts inside them. */
+function minutesBeforeQuiet(start: number): number {
+  return start < QUIET_HOURS_END ? 0 : Math.max(0, QUIET_HOURS_START - start);
+}
+
+const lateStartRule: Rule = ({ event, profile }) => {
+  if (event.venue !== 'outdoor') return undefined;
+  const start = eventStart(event);
+  const room = minutesBeforeQuiet(minutesOfDay(start));
+  if (room >= profile.durationMinutes) return undefined;
+  return ruleIssue({
+    id: 'schedule-late-start',
+    area: 'schedule',
+    severity: room * 2 < profile.durationMinutes ? 'high' : 'medium',
+    fixBy: 'you',
+    message: `Starting at ${start} in the open leaves ${durationWords(room)} before loudspeakers must stop at ${QUIET_FROM_12H}; a ${profile.label.toLowerCase()} usually runs ${durationWords(profile.durationMinutes)}.`,
+    fix: `Start by ${clockOf(QUIET_HOURS_START - profile.durationMinutes)}, move the event indoors, or keep it quiet after ${QUIET_FROM_12H}.`,
+  });
+};
+
 /** The schedule rules, in the order their issues are shown. */
 export const SCHEDULE_RULES: readonly Rule[] = [
   endBeforeStartRule,
@@ -127,4 +162,5 @@ export const SCHEDULE_RULES: readonly Rule[] = [
   overlapRule,
   lengthRule,
   quietHoursRule,
+  lateStartRule,
 ];

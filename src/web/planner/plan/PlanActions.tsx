@@ -95,7 +95,7 @@ export function PlanActions({ result, onNotice }: PlanActionsProps): ReactElemen
       <ExternalAction href={calendarLink(result)} icon="calendar">
         Add to Google Calendar
       </ExternalAction>
-      <ExternalAction href={whatsappLink(result)} icon="whatsapp">
+      <ExternalAction href={whatsappLink(result, window.location.origin)} icon="whatsapp">
         Share on WhatsApp
       </ExternalAction>
       <Button onClick={print}>

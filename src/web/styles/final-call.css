@@ -1,0 +1,96 @@
+/**
+ * The closing band: the proverb corrected on marigold, and the page's action one last time.
+ *
+ * Responsibility: the band (the one loud surface), the struck word and its correction, and the
+ * band's ink button. Where the browser supports scroll-driven animation and motion is welcome,
+ * the strike is drawn as the band scrolls into view; everywhere else it is simply there.
+ * Boundary: reads tokens.css only; text on the band is --color-on-marigold in both themes.
+ */
+.final-call {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  border-radius: calc(var(--radius-card) + 6px);
+  background: var(--gradient-marigold);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-on-marigold);
+  text-align: center;
+}
+
+.final-call__proverb {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-proverb);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.final-call__old {
+  position: relative;
+  text-decoration: none;
+}
+
+/* The pen stroke through the old ending (decoration; the <del> element carries the meaning). */
+.final-call__old::after {
+  content: '';
+  position: absolute;
+  inset: 52% -4% auto;
+  height: 0.12em;
+  border-radius: 0.06em;
+  background: currentcolor;
+  transform: rotate(-4deg);
+  transform-origin: left center;
+}
+
+.final-call__new {
+  text-decoration: underline wavy;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+.final-call__title {
+  max-width: 26ch;
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.final-call__lead {
+  max-width: 34rem;
+  margin: 0 0 var(--space-3);
+}
+
+.final-call__promise {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.plan-link--band {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  box-shadow: 0 12px 26px -14px var(--color-ink);
+}
+
+.plan-link--band:hover {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  box-shadow: 0 16px 32px -14px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .final-call__old::after {
+      animation: final-strike linear both;
+      animation-timeline: view();
+      animation-range: entry 15% entry 85%;
+    }
+  }
+}
+
+@keyframes final-strike {
+  from {
+    transform: rotate(-4deg) scaleX(0);
+  }
+}

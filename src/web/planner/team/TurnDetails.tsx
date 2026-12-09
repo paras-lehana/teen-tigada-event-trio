@@ -1,15 +1,17 @@
 /**
  * What a transcript turn opens up to show.
  *
- * Responsibility: a disclosure ("See the steps", "See what changed", "See the problems") with the
- * Mastermind's goal and steps, the Workhorse's counts and the problems it fixed, or the Advocate's
- * problems. A turn with nothing to open (an approval with no notes) shows no disclosure.
+ * Responsibility: a disclosure ("See the steps", "See what changed", "See the problems", or "See
+ * the notes" on an approval) with the Mastermind's goal and steps, the Workhorse's counts and, for
+ * a fix, what changed in the plan and the problems it fixed, or the Advocate's problems or notes. A turn with nothing to open (an approval
+ * with no notes) shows no disclosure.
  * Boundary: display only; the content comes from turns.ts.
  */
 import type { ReactElement } from 'react';
 import { IssueList } from '../IssueList.js';
 import { AREA_LABELS } from '../labels.js';
-import { type TurnDetail, countOf } from '../turns.js';
+import { countOf } from '../../../core/format.js';
+import type { TurnDetail } from '../turns.js';
 
 type DetailOf<K extends TurnDetail['kind']> = Extract<TurnDetail, { readonly kind: K }>;
 
@@ -41,6 +43,15 @@ function PlanDisclosure({ detail }: { readonly detail: DetailOf<'plan'> }): Reac
       </p>
       {draft ? null : (
         <>
+          {detail.changes.length === 0 ? (
+            <p>The plan reads the same as before.</p>
+          ) : (
+            <ul>
+              {detail.changes.map((line, index) => (
+                <li key={`${line}:${String(index)}`}>{line}</li>
+              ))}
+            </ul>
+          )}
           <p>Problems it fixed:</p>
           <IssueList issues={detail.fixed} />
         </>
@@ -49,7 +60,7 @@ function PlanDisclosure({ detail }: { readonly detail: DetailOf<'plan'> }): Reac
   );
 }
 
-/** An approval with no notes has nothing to open, so it draws nothing. */
+/** An approval's issues are notes for the reader; an approval with none draws nothing. */
 function ReviewDisclosure({
   detail,
 }: {
@@ -57,7 +68,7 @@ function ReviewDisclosure({
 }): ReactElement | null {
   return detail.issues.length === 0 ? null : (
     <details className="why">
-      <summary>See the problems</summary>
+      <summary>{detail.outcome === 'approved' ? 'See the notes' : 'See the problems'}</summary>
       <IssueList issues={detail.issues} />
     </details>
   );

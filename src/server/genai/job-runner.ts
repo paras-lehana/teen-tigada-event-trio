@@ -13,7 +13,7 @@
 import type { z } from 'zod';
 import type { Prompt } from '../../core/genai/prompt.js';
 import type { Result } from '../../core/result.js';
-import type { Provenance } from '../../core/schemas/api.js';
+import type { OfflineReason, Provenance } from '../../core/schemas/api.js';
 import { MAX_LATENCY_MS } from '../../core/schemas/limits.js';
 import type { Logger } from '../logger.js';
 import type { LlmClient, LlmFailureReason } from './llm-client.js';
@@ -54,7 +54,15 @@ export interface JobRunnerDeps {
   readonly logger: Logger;
 }
 
-const OFFLINE: Provenance = { source: 'offline' };
+/** What the reader is told for each fallback (the log keeps the exact reason and hint). */
+const OFFLINE_REASON_OF: Readonly<Record<FallbackReason, OfflineReason>> = {
+  not_configured: 'not_set_up',
+  daily_quota: 'quota',
+  upstream_error: 'unavailable',
+  upstream_timeout: 'unavailable',
+  client_gone: 'unavailable',
+  guard_rejected: 'rejected',
+};
 
 /**
  * A runner over one LLM client.
@@ -77,7 +85,8 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
       reason,
       hint,
     });
-    return { output: job.offline(input), provenance: OFFLINE, fallbackReason: reason };
+    const provenance: Provenance = { source: 'offline', reason: OFFLINE_REASON_OF[reason] };
+    return { output: job.offline(input), provenance, fallbackReason: reason };
   };
 
   return {

@@ -8,7 +8,7 @@
  * already late folded into one "do today" task). Boundary: pure and deterministic; today's date
  * is passed in. A feasible event's offline draft passes every Workhorse rule.
  */
-import { formatInr, formatPercent } from '../format.js';
+import { countOf, daysLeftWords, formatInr, formatPercent } from '../format.js';
 import {
   type ChecklistItem,
   type EventDetails,
@@ -70,7 +70,7 @@ export function mastermindOffline(event: EventDetails, today: string): Mastermin
     {
       area: 'checklist',
       title: 'Write the checklist',
-      text: `List tasks with an owner and a due day; ${left} days are left, so nothing is due earlier than that.`,
+      text: `List tasks with an owner and a due day; ${daysLeftWords(left)}, so nothing is due earlier than that.`,
     },
   ];
   if (left < profile.minLeadDays) {
@@ -89,7 +89,7 @@ export function mastermindOffline(event: EventDetails, today: string): Mastermin
   }
   return {
     goal: clipText(
-      `Plan a ${profile.label.toLowerCase()} for ${event.guests} guests on ${event.date} within ${formatInr(event.budget)}.`,
+      `Plan a ${profile.label.toLowerCase()} for ${countOf(event.guests, 'guest')} on ${event.date} within ${formatInr(event.budget)}.`,
       MAX_PLAN_TEXT_CHARS,
     ),
     steps: specs.map((spec, index) => step(index + 1, spec)),

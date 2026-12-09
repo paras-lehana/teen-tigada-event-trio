@@ -112,7 +112,8 @@ test('the keyboard alone reaches the plan', async ({ page }) => {
 });
 
 test('a wrong address shows the 404 page with a way home', async ({ page }) => {
-  await page.goto(ROUTES.missing);
+  const response = await page.goto(ROUTES.missing);
+  expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1, name: UI.notFoundHeading })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: UI.homeLink }).click();
   await expect(page).toHaveURL(/\/$/);

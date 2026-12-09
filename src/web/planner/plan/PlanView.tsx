@@ -8,15 +8,16 @@
  * comes from plan-view-model.ts and the verdict's words from labels.ts.
  */
 import { type ReactElement, useEffect, useId, useRef } from 'react';
-import { formatInr } from '../../../core/format.js';
+import { countOf, formatInr } from '../../../core/format.js';
 import { Card } from '../../components/Card.js';
 import { formatDay } from '../../lib/day-format.js';
-import { EVENT_TYPE_LABELS, VENUE_LABELS, VERDICT_WORDS } from '../labels.js';
+import { EVENT_TYPE_LABELS, STANDING_WORDS, VENUE_LABELS } from '../labels.js';
 import type { TrioResult } from '../orchestrate.js';
 import { BudgetSplit } from './BudgetSplit.js';
 import { CheckedSection } from './CheckedSection.js';
 import { ChecklistSection } from './ChecklistSection.js';
 import { PlanActions } from './PlanActions.js';
+import { planStanding } from './plan-view-model.js';
 import { ScheduleTable } from './ScheduleTable.js';
 
 export interface PlanViewProps {
@@ -28,12 +29,13 @@ export function PlanView({ result, onNotice }: PlanViewProps): ReactElement {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const { event, plan, review, today } = result;
+  const standing = planStanding(review);
 
   const facts = [
     EVENT_TYPE_LABELS[event.eventType],
     formatDay(event.date),
     VENUE_LABELS[event.venue],
-    `${String(event.guests)} guests`,
+    countOf(event.guests, 'guest'),
     formatInr(event.budget),
   ].join(' · ');
 
@@ -48,9 +50,7 @@ export function PlanView({ result, onNotice }: PlanViewProps): ReactElement {
           Your event plan
         </h2>
         <p className="plan__facts">{facts}</p>
-        <p className={`verdict-line verdict-line--${review.verdict}`}>
-          {VERDICT_WORDS[review.verdict].line}
-        </p>
+        <p className={`verdict-line verdict-line--${standing}`}>{STANDING_WORDS[standing].line}</p>
       </header>
       <PlanActions result={result} onNotice={onNotice} />
       <div className="plan__pair">

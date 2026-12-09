@@ -1,14 +1,14 @@
 /**
  * The checklist: tick-off tasks, each with its real due date, grouped by how soon.
  *
- * Responsibility: a fieldset per group ("This week", "Next 2 weeks", "Later", "On the day"), a
+ * Responsibility: a fieldset per group ("Next 7 days", "In 8 to 21 days", "Later", "On the day"), a
  * labelled checkbox per task with its due date, owner and budget area, and a running count of what
  * is ticked. Ticks live in this view only (nothing is saved). Boundary: the due dates and groups
  * are checklist-groups.ts's; display only.
  */
 import { type ReactElement, useState } from 'react';
 import type { EventDetails, EventPlan } from '../../../core/schemas/index.js';
-import { formatDay } from '../../lib/day-format.js';
+import { formatDueDay } from '../../lib/day-format.js';
 import { BUDGET_LINE_NAMES } from '../labels.js';
 import { groupChecklist } from './checklist-groups.js';
 
@@ -50,8 +50,8 @@ export function ChecklistSection({ event, plan, today }: ChecklistSectionProps):
                   />
                   <span className="choice__task">{task.task}</span>
                   <span className="choice__meta">
-                    <span className="choice__due">Due {formatDay(due, false)}</span> · {task.owner}{' '}
-                    · {BUDGET_LINE_NAMES[task.category]}
+                    <span className="choice__due">Due {formatDueDay(due, today)}</span> ·{' '}
+                    {task.owner} · {BUDGET_LINE_NAMES[task.category]}
                   </span>
                 </label>
               </li>

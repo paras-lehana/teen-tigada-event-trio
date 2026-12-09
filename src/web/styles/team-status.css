@@ -1,6 +1,7 @@
 /**
  * The agent card's status: the status pill and the working, waiting and done states, then the
- * three-across card layout of a wide team room (the container query that closes the file).
+ * three-across card layout of a wide team room and the compact row a phone uses once a run starts
+ * (the container queries that close the file).
  *
  * Responsibility: every state said in words (the pill), never colour or motion alone.
  * Boundary: reads tokens.css and the agent colours set in team.css; loads after team.css, and the
@@ -133,5 +134,42 @@
   .agent-card__portrait {
     width: 4rem;
     height: 4rem;
+  }
+}
+
+/* A phone during and after a run: three compact cards in one row (portrait, name, status), so
+   the busy line and the first turns stay on screen; the idle room keeps the full cards. */
+@container (width < 30rem) {
+  .team-room:not(.team-room--idle) .agent-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .team-room:not(.team-room--idle) .agent-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    justify-items: center;
+    padding: var(--space-4) var(--space-1) var(--space-3);
+    text-align: center;
+  }
+
+  .team-room:not(.team-room--idle) .agent-card::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 5px;
+  }
+
+  .team-room:not(.team-room--idle) .agent-card__portrait {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .team-room:not(.team-room--idle) .agent-card__name {
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+  }
+
+  .team-room:not(.team-room--idle) .agent-card__role {
+    display: none;
   }
 }

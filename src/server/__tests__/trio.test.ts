@@ -78,7 +78,7 @@ describe('offline (no gateway configured)', () => {
     const steps = await request(app).post('/api/trio/mastermind').send({ event: EVENT_INPUT });
     expect(mastermindResponseSchema.parse(steps.body)).toEqual({
       steps: STEPS,
-      provenance: { source: 'offline' },
+      provenance: { source: 'offline', reason: 'not_set_up' },
     });
     const plan = await request(app)
       .post('/api/trio/workhorse')
@@ -89,7 +89,7 @@ describe('offline (no gateway configured)', () => {
       .send({ event: EVENT_INPUT, plan: PLAN });
     expect(advocateResponseSchema.parse(review.body)).toEqual({
       review: buildReview(EVENT, PLAN, TODAY, undefined),
-      provenance: { source: 'offline' },
+      provenance: { source: 'offline', reason: 'not_set_up' },
     });
     expect(gateway.calls).toHaveLength(0);
   });
@@ -161,7 +161,10 @@ describe('live (fake gateway)', () => {
       script: model({ mastermind: partial, workhorse: PLAN, advocate: RISKS }),
     });
     const res = await request(app).post('/api/trio/mastermind').send({ event: EVENT_INPUT });
-    expect(res.body).toEqual({ steps: STEPS, provenance: { source: 'offline' } });
+    expect(res.body).toEqual({
+      steps: STEPS,
+      provenance: { source: 'offline', reason: 'rejected' },
+    });
     expect(logs.lines.join('\n')).toContain('"reason":"guard_rejected"');
   });
 
@@ -185,7 +188,7 @@ describe('live (fake gateway)', () => {
       .post('/api/trio/workhorse')
       .send({ event: EVENT_INPUT, steps: STEPS, previous: OVERSPENT, issues });
     // The model repeated its mistake, so the guard rejected it and the offline repair answered.
-    expect(fixed.body.provenance).toEqual({ source: 'offline' });
+    expect(fixed.body.provenance).toEqual({ source: 'offline', reason: 'rejected' });
     const second = await request(app)
       .post('/api/trio/advocate')
       .send({ event: EVENT_INPUT, plan: fixed.body.plan });

@@ -3,12 +3,15 @@
  *
  * Responsibility: the form holds text (what the reader typed); this file turns it into core's
  * `EventDetails` or into one plain-words problem per field, so the browser and the server agree
- * on the limits (the final word is core's `eventDetailsSchema`). Boundary: pure; `today` is passed
- * in (the page reads India's date), and the markup is EventForm's.
+ * on the limits (the final word is core's `eventDetailsSchema`), plus a start time (typed, or
+ * the usual one for the kind of event) that has already passed on an event today. Boundary: pure; `today` and the clock are passed in (the page
+ * reads India's date and time), and the markup is EventForm's.
  */
 import { PAST_DATE_MESSAGE, isPastDate } from '../../../core/dates.js';
 import { formatInr } from '../../../core/format.js';
+import { EVENT_PROFILES } from '../../../core/planner/event-types.js';
 import {
+  EVENT_TYPES,
   type EventDetails,
   MAX_BUDGET_INR,
   MAX_GUESTS,
@@ -51,6 +54,19 @@ export type Validation =
   | { readonly ok: false; readonly errors: FieldErrors };
 
 const COUNT_FORMAT = new Intl.NumberFormat('en-IN');
+
+/** The budget field's hint: the range the planner accepts. */
+export const BUDGET_HINT = `${formatInr(MIN_BUDGET_INR)} to ${formatInr(MAX_BUDGET_INR)}`;
+
+/**
+ * The notes field's hint: what to write, that identifiers never reach the AI (core's schema
+ * redacts them in the browser), and how many of the allowed characters are used.
+ * @example
+ * notesHint(9).endsWith('9 of 500 characters.'); // true
+ */
+export function notesHint(length: number): string {
+  return `Anything the team must respect, like “vegetarian food, ends by 9 PM”. Phone numbers, emails and ID numbers are hidden before the AI sees them. ${String(length)} of ${String(MAX_NOTES_CHARS)} characters.`;
+}
 
 /** What a whole-number field says for each way it can be wrong. */
 interface NumberRule {
@@ -110,6 +126,28 @@ function numberProblem(text: string, rule: NumberRule): string | undefined {
   return value > rule.max ? rule.tooHigh : undefined;
 }
 
+/** When the event starts: the time typed, else the usual start for its kind (core's profile). */
+function plannedStart(values: FormValues): string | undefined {
+  if (values.startTime !== '') return values.startTime;
+  const type = EVENT_TYPES.find((known) => known === values.eventType);
+  return type === undefined ? undefined : EVENT_PROFILES[type].usualStart;
+}
+
+/**
+ * A start time that cannot work: not a time, or earlier than India's clock on an event today
+ * (the usual start counts when none is typed). HH:MM strings compare in time order.
+ */
+function startTimeProblem(values: FormValues, today: string, clock: string): string | undefined {
+  const typed = values.startTime !== '';
+  if (typed && !hhmmSchema.safeParse(values.startTime).success) return FIELD_FALLBACK.startTime;
+  const start = plannedStart(values);
+  if (start === undefined || values.date !== today || start >= clock) return undefined;
+  const passed = `it is already ${clock} in India today`;
+  return typed
+    ? `The start time has passed: ${passed}. Pick a later start time or another day.`
+    : `This kind of event usually starts at ${start}, and ${passed}. Enter a later start time or pick another day.`;
+}
+
 function dateProblem(date: string, today: string): string | undefined {
   if (date === '') return 'Pick the event date.';
   if (!isoDateSchema.safeParse(date).success) return FIELD_FALLBACK.date;
@@ -124,16 +162,13 @@ function collect(problemOf: (name: FieldName) => string | undefined): FieldError
   }, {});
 }
 
-function plainProblems(values: FormValues, today: string): FieldErrors {
+function plainProblems(values: FormValues, today: string, clock: string): FieldErrors {
   const problems: Readonly<Record<FieldName, string | undefined>> = {
     eventType: values.eventType === '' ? FIELD_FALLBACK.eventType : undefined,
     date: dateProblem(values.date, today),
     budget: numberProblem(values.budget, BUDGET_RULE),
     guests: numberProblem(values.guests, GUESTS_RULE),
-    startTime:
-      values.startTime === '' || hhmmSchema.safeParse(values.startTime).success
-        ? undefined
-        : FIELD_FALLBACK.startTime,
+    startTime: startTimeProblem(values, today, clock),
     notes:
       values.notes.length > MAX_NOTES_CHARS
         ? `Keep the notes under ${COUNT_FORMAT.format(MAX_NOTES_CHARS)} characters.`
@@ -143,12 +178,13 @@ function plainProblems(values: FormValues, today: string): FieldErrors {
 }
 
 /**
- * Checks the form: the event to send, or the problem for each field that has one.
+ * Checks the form against India's date and clock (`clock` HH:MM; the default never passes a time):
+ * the event to send, or the problem for each field that has one.
  * @example
  * validateForm(EMPTY_FORM, '2026-12-09'); // { ok: false, errors: { eventType: '…', date: '…', … } }
  */
-export function validateForm(values: FormValues, today: string): Validation {
-  const errors = plainProblems(values, today);
+export function validateForm(values: FormValues, today: string, clock = '00:00'): Validation {
+  const errors = plainProblems(values, today, clock);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const parsed = eventDetailsSchema.safeParse({
     eventType: values.eventType,

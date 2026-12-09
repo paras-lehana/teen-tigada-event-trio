@@ -1,44 +1,58 @@
 /**
  * The event form: opens empty, sample buttons that fill it without running, and the submit.
  *
- * Responsibility: hold what the reader typed, check it with form-model.ts before sending, show
+ * Responsibility: show what the reader typed, check it with form-model.ts before sending, show
  * each problem next to its field and move focus (which scrolls) to the first one, and hand a
- * valid `EventDetails` to the page. Boundary: the request is the page's; while busy the submit
- * button stays focusable (Button's aria-disabled guard) and a second submit is ignored.
+ * valid `EventDetails` to the page. Boundary: the values live in the planner session (so they
+ * survive a visit to another page) and the request is the page's; while busy the submit button
+ * stays focusable (Button's aria-disabled guard) and a second submit is ignored.
  */
 import { type ReactElement, type SubmitEvent, useId, useState } from 'react';
 import type { EventDetails } from '../../../core/schemas/index.js';
 import { Button } from '../../components/Button.js';
-import { indiaToday } from '../../lib/india-time.js';
+import { indiaNow, indiaToday } from '../../lib/india-time.js';
 import { SUBMIT_LABEL } from '../labels.js';
 import { EventFields } from './EventFields.js';
 import {
-  EMPTY_FORM,
   FIELD_ORDER,
   type FieldErrors,
   type FieldName,
   type FormValues,
+  type Validation,
   validateForm,
 } from './form-model.js';
 import { buildSamples, type Sample } from './samples.js';
 
 export interface EventFormProps {
   readonly busy: boolean;
+  /** What the reader has typed, kept by the caller. */
+  readonly values: FormValues;
+  readonly onValuesChange: (values: FormValues) => void;
   readonly onSubmit: (event: EventDetails) => void;
   /** Told which sample filled the form, so the page can announce it. */
   readonly onSample: (sample: Sample) => void;
 }
 
+/** The form checked against India's clock now, so a start time that just passed is caught. */
+function checkNow(values: FormValues, today: string): Validation {
+  return validateForm(values, today, indiaNow().clock);
+}
+
 function errorsOf(values: FormValues, today: string): FieldErrors {
-  const checked = validateForm(values, today);
+  const checked = checkNow(values, today);
   return checked.ok ? {} : checked.errors;
 }
 
-export function EventForm({ busy, onSubmit, onSample }: EventFormProps): ReactElement {
+export function EventForm({
+  busy,
+  values,
+  onValuesChange,
+  onSubmit,
+  onSample,
+}: EventFormProps): ReactElement {
   const base = useId();
   const [today] = useState(() => indiaToday());
   const [samples] = useState(() => buildSamples(today));
-  const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const idOf = (name: FieldName | 'venue'): string => `${base}-${name}`;
@@ -46,7 +60,7 @@ export function EventForm({ busy, onSubmit, onSample }: EventFormProps): ReactEl
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (busy) return;
-    const checked = validateForm(values, today);
+    const checked = checkNow(values, today);
     if (checked.ok) {
       setErrors({});
       onSubmit(checked.event);
@@ -60,13 +74,13 @@ export function EventForm({ busy, onSubmit, onSample }: EventFormProps): ReactEl
 
   function change(name: keyof FormValues, value: string): void {
     const next = { ...values, [name]: value };
-    setValues(next);
+    onValuesChange(next);
     // Checked on submit first; once problems show, re-check as the reader fixes them.
     if (Object.keys(errors).length > 0) setErrors(errorsOf(next, today));
   }
 
   function fill(sample: Sample): void {
-    setValues(sample.values);
+    onValuesChange(sample.values);
     setErrors({});
     onSample(sample);
   }

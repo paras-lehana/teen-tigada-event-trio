@@ -105,7 +105,7 @@ export function softRisksOffline(event: EventDetails): ReviewIssue[] {
  * limit, with the verdict taken from exactly the issues shown. `modelRisks` is undefined when
  * the model did not answer; the offline soft risks stand in. The model's risks can send the
  * plan back only on the first review (`round` 0): a critic always finds something new to say, so
- * on later rounds its risks are shown as low-severity advice and the rules alone decide.
+ * on later rounds its risks are shown at their own severity as advice and the rules alone decide.
  * @example
  * buildReview(event, plan, today, undefined).verdict; // 'approved' or 'send_back'
  */
@@ -121,11 +121,11 @@ export function buildReview(
       ? softRisksOffline(event)
       : modelRisks.risks.map((risk, index): ReviewIssue => ({
           ...risk,
-          severity: round === 0 ? risk.severity : 'low',
           id: `risk-${index + 1}`,
           source: 'model',
           fixBy: 'workhorse',
         }));
   const issues = [...reviewPlan(event, plan, today), ...soft].slice(0, MAX_REVIEW_ISSUES);
-  return { verdict: verdictFor(issues), issues };
+  const deciding = round === 0 ? issues : issues.filter((issue) => issue.source !== 'model');
+  return { verdict: verdictFor(deciding), issues };
 }

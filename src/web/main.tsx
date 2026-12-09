@@ -13,12 +13,16 @@ import { App } from './App.js';
 import { applyTheme, initialTheme } from './lib/theme.js';
 // Stylesheets in cascade order: a later file wins ties and each split part follows the file it
 // came from, so never sort these imports.
+import '@fontsource-variable/eczar/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/header.css';
 import './styles/components.css';
 import './styles/hero.css';
 import './styles/hero-art.css';
+import './styles/hero-slip.css';
+import './styles/home.css';
+import './styles/final-call.css';
 import './styles/feedback.css';
 import './styles/planner.css';
 import './styles/team-transcript.css';

@@ -77,8 +77,8 @@ describe('plan view: content', () => {
     const due = (daysBefore: number): string =>
       `Due ${formatDay(addDaysIso(date, -daysBefore), false)}`;
     const groups: [string, string, number][] = [
-      ['This week', 'Book the venue', 55],
-      ['Next 2 weeks', 'Confirm the caterer', 45],
+      ['Next 7 days', 'Book the venue', 55],
+      ['In 8 to 21 days', 'Confirm the caterer', 45],
       ['Later', 'Print the passes', 20],
       ['On the day', 'Open the gates', 0],
     ];
@@ -186,6 +186,12 @@ describe('plan view: actions', () => {
     expect(calendar.getAttribute('href')).toContain(
       `dates=${day}T090000/${day}T140000&ctz=Asia/Kolkata`,
     );
+    const details = new URL(calendar.getAttribute('href') ?? '').searchParams.get('details');
+    expect(details?.split('\n')).toEqual([
+      '09:00-10:30 Set up the stage',
+      '10:30-12:30 Main show',
+      '12:30-14:00 Lunch',
+    ]);
     const whatsapp = screen.getByRole('link', { name: /Share on WhatsApp/ });
     const text = decodeURIComponent(whatsapp.getAttribute('href') ?? '');
     expect(text).toMatch(

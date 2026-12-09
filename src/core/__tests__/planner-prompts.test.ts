@@ -26,7 +26,7 @@ describe('mastermindPrompt', () => {
 
   it('gives today, the days left and the event, with the notes fenced', () => {
     expect(prompt.user).toContain(`Today in India is ${TODAY}`);
-    expect(prompt.user).toContain(`${daysLeft(TODAY, event.date)} days are left`);
+    expect(prompt.user).toContain(`${String(daysLeft(TODAY, event.date))} days are left`);
     expect(prompt.user).toContain(EVENT_PROFILES[event.eventType].label);
     expect(prompt.user).toContain(`<<<NOTES_${NONCE}>>>\nVegetarian food only.`);
     expect(prompt.system).toContain('Mastermind');
@@ -48,6 +48,9 @@ describe('workhorsePrompt', () => {
     );
     expect(prompt.user).toContain('22:00 to 06:00');
     expect(prompt.system).not.toContain('fix round');
+    expect(prompt.system).toContain('needs a budget line that pays for it');
+    expect(prompt.system).toContain('include a meal or snacks block');
+    expect(prompt.system).toContain('Do not invent names');
     const indoor = workhorsePrompt({ event: eventOf(), today: TODAY, steps }, NONCE);
     expect(indoor.user).not.toContain('22:00 to 06:00');
   });
@@ -72,6 +75,8 @@ describe('advocatePrompt', () => {
   it('asks only for soft risks about the fenced plan', () => {
     const prompt = advocatePrompt({ event, today: TODAY, plan }, NONCE);
     expect(prompt.system).toContain('Never comment on arithmetic');
+    expect(prompt.system).toContain('The city is not known');
+    expect(prompt.system).toContain('only when the user notes mention food needs');
     expect(prompt.user).toContain(`<<<PLAN_${NONCE}>>>`);
     expect(prompt.schema).toHaveProperty('properties.risks');
   });

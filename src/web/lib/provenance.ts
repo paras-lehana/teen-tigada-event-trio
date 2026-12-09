@@ -2,21 +2,30 @@
  * The words of a provenance badge: who wrote an AI-backed answer.
  *
  * Responsibility: turn core's Provenance into one honest line, "Checked with Gemini ·
- * gemini-3.5-flash-lite · 1.2 s" or "Offline helper · <reason>". Boundary: words only; the
- * badge component owns the markup and the server measures the latency.
+ * gemini-3.5-flash-lite · 1.2 s", "… · saved answer" when the server answered from its cache (no
+ * model call, so no time), or "Offline helper · <the server's reason>". Boundary: words only; the
+ * badge component owns the markup and the server measures the latency and names the reason.
  */
-import type { Provenance } from '../../core/schemas/index.js';
+import type { OfflineReason, Provenance } from '../../core/schemas/index.js';
 
 /** Badges show one decimal of a second ("1.2 s"), in Indian English number style. */
 const SECONDS_FORMAT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
 const MILLISECONDS_PER_SECOND = 1000;
 const SEPARATOR = ' · ';
 
-/**
- * Why an offline answer is shown when the caller knows no better: the offline twin only answers
- * when the model is not set up, failed, ran out of its daily budget or timed out.
- */
+/** Why an offline answer is shown when the server named no reason (an older server). */
 const DEFAULT_OFFLINE_REASON = 'the AI model was not available';
+
+/** The server's reason for an offline answer, in words (core's OFFLINE_REASONS). */
+const OFFLINE_REASON_WORDS: Readonly<Record<OfflineReason, string>> = {
+  not_set_up: 'no AI key is set up on this server',
+  quota: 'today’s free AI allowance is used up',
+  unavailable: 'the AI did not answer',
+  rejected: 'the AI’s answer broke a rule, so tested rules answered',
+};
+
+/** In place of the time when the same request was answered by Gemini in the last half hour. */
+const SAVED_ANSWER = 'saved answer';
 
 /**
  * Milliseconds as seconds with at most one decimal.
@@ -28,20 +37,24 @@ export function formatSeconds(ms: number): string {
 }
 
 /**
- * The badge's words. `verb` names the job ("Checked"); `offlineReason` replaces the default.
+ * The badge's words. `verb` names the job ("Checked").
  * @example
  * provenanceWords({ source: 'gemini', model: 'gemini-3.5-flash-lite', latencyMs: 1240 }, 'Checked');
  * // 'Checked with Gemini · gemini-3.5-flash-lite · 1.2 s'
- * provenanceWords({ source: 'offline' }, 'Checked'); // 'Offline helper · the AI model was not available'
+ * provenanceWords({ source: 'offline', reason: 'quota' }, 'Checked');
+ * // 'Offline helper · today’s free AI allowance is used up'
  */
-export function provenanceWords(
-  provenance: Provenance,
-  verb: string,
-  offlineReason: string = DEFAULT_OFFLINE_REASON,
-): string {
-  if (provenance.source === 'offline') return ['Offline helper', offlineReason].join(SEPARATOR);
+export function provenanceWords(provenance: Provenance, verb: string): string {
+  if (provenance.source === 'offline') {
+    const why =
+      provenance.reason === undefined
+        ? DEFAULT_OFFLINE_REASON
+        : OFFLINE_REASON_WORDS[provenance.reason];
+    return ['Offline helper', why].join(SEPARATOR);
+  }
+  // The server leaves the time out only for an answer it already had (llm-client.ts's cache).
   const latency =
-    provenance.latencyMs === undefined ? undefined : formatSeconds(provenance.latencyMs);
+    provenance.latencyMs === undefined ? SAVED_ANSWER : formatSeconds(provenance.latencyMs);
   return [`${verb} with Gemini`, provenance.model, latency]
     .filter((part) => part !== undefined)
     .join(SEPARATOR);

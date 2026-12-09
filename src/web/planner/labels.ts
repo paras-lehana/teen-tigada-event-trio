@@ -12,7 +12,6 @@ import type {
   IssueSeverity,
   IssueSource,
   PlanArea,
-  ReviewVerdict,
   VenueKind,
 } from '../../core/schemas/index.js';
 
@@ -52,7 +51,13 @@ export const SOURCE_LABELS: Readonly<Record<IssueSource, string>> = {
 };
 
 /** What each verdict says wherever the plan shows it. */
-interface VerdictWords {
+/**
+ * Where the finished plan stands for the reader: approved outright, approved with points only the
+ * reader can settle (budget, date or guests), or left with problems the team could not fix.
+ */
+export type PlanStanding = 'approved' | 'needs_you' | 'open';
+
+interface StandingWords {
   /** The line under the plan's heading. */
   readonly line: string;
   /** The bold opening of the Checked section's verdict. */
@@ -60,12 +65,12 @@ interface VerdictWords {
   /** The rest of that sentence, straight after the title. */
   readonly detail: string;
   /** The modifier on the Checked section's verdict class (`verdict--open`). */
-  readonly tone: 'approved' | 'open';
+  readonly tone: 'approved' | 'decide' | 'open';
   /** The verdict in the plain-text plan (copy and download). */
   readonly text: string;
 }
 
-export const VERDICT_WORDS: Readonly<Record<ReviewVerdict, VerdictWords>> = {
+export const STANDING_WORDS: Readonly<Record<PlanStanding, StandingWords>> = {
   approved: {
     line: 'Verified by the Devil’s Advocate: approved.',
     title: 'Approved',
@@ -73,7 +78,15 @@ export const VERDICT_WORDS: Readonly<Record<ReviewVerdict, VerdictWords>> = {
     tone: 'approved',
     text: 'Approved: the plan passed every check.',
   },
-  send_back: {
+  needs_you: {
+    line: 'Checked by the Devil’s Advocate: approved, with decisions for you.',
+    title: 'Approved, with decisions for you',
+    detail:
+      ': the team settled everything it can change. What is left is the budget, the date or the guest count, which only you can change.',
+    tone: 'decide',
+    text: 'Approved, with decisions for you: the team settled everything it can change.',
+  },
+  open: {
     line: 'Checked by the Devil’s Advocate: some problems are still open.',
     title: 'Not fully approved',
     detail: ': the team could not settle everything, so the problems below are still open.',

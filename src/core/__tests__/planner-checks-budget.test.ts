@@ -90,4 +90,11 @@ describe('budget rules', () => {
     const onTime = eventOf({ eventType: 'college_fest', date: addDaysIso(TODAY, lead) });
     expect(idsOf(reviewPlan(onTime, goodPlan(onTime), TODAY))).not.toContain('date-short-notice');
   });
+
+  it('rates a date inside a third of the lead time as high, and names today', () => {
+    const today = eventOf({ eventType: 'college_fest', date: TODAY });
+    const issue = issueById(reviewPlan(today, goodPlan(today), TODAY), 'date-short-notice');
+    expect(issue).toMatchObject({ severity: 'high' });
+    expect(issue?.message).toMatch(/^The event is today; a college fest usually needs 30 days/);
+  });
 });

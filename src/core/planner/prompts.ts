@@ -9,7 +9,7 @@
  * sends them and zod plus the guards judge every reply.
  */
 import { MINUTES_PER_HOUR } from '../dates.js';
-import { formatInr, formatPercent } from '../format.js';
+import { countOf, daysLeftWords, formatInr, formatPercent } from '../format.js';
 import { wrapUntrusted } from '../genai/prompt-boundary.js';
 import { type Prompt, buildPrompt, factsBlock } from '../genai/prompt.js';
 import { redactPii } from '../privacy/redact.js';
@@ -73,6 +73,9 @@ const WORKHORSE_RULES: readonly string[] = [
   'Budget: whole rupees only. The lines must add up to exactly the total budget. Use each category at most once. Keep the food and contingency minimums given in the guidance.',
   `Checklist: at most ${MAX_CHECKLIST_ITEMS} tasks, each with an owner and "daysBefore" (0 means on the event day), never more than the days left. Every budget line that has money needs at least one task.`,
   'You may work out amounts and times from the facts; every other number must come from the facts.',
+  'Anything in the schedule that costs money (a DJ, a caterer, a decorator, hired sound or lights) needs a budget line that pays for it.',
+  'When the day runs through a usual mealtime (lunch about 13:00, dinner about 20:00), include a meal or snacks block.',
+  'Do not invent names of people, vendors, venues or cities, or guest groups the facts and notes do not mention.',
   `Keep titles and owners under ${MAX_SHORT_LABEL_CHARS} characters and notes and tasks under ${MAX_PLAN_TEXT_CHARS}.`,
 ];
 
@@ -86,6 +89,8 @@ const ADVOCATE_RULES: readonly string[] = [
   `List at most ${MAX_MODEL_RISKS} soft risks the rules cannot see: weather, permissions and licences, safety and crowding, food and dietary needs, accessibility, and anything in the user notes that the plan ignores.`,
   'Severity: "high" only for a real danger or a likely failure of the event, "medium" for something the plan should add, "low" for a nice-to-have. Skip any risk that a checklist task or schedule item already covers, even in other words; return an empty list when the plan already handles these.',
   'Do not state any number that is not in the facts or the plan.',
+  'The city is not known: judge the weather only from the month and whether the venue is indoors or outdoors, and never name a place.',
+  'Raise allergies or special diets only when the user notes mention food needs; raise children, elderly or disabled guests only when the notes mention them.',
 ];
 
 /** Untrusted text: redacted again (the plan and issues come from the browser), then fenced. */
@@ -97,8 +102,8 @@ function eventFacts({ event, today }: PlannerInput): string {
   const profile = EVENT_PROFILES[event.eventType];
   const usual = event.startTime === undefined ? ' (usual for this kind of event)' : '';
   return factsBlock([
-    `Event: ${profile.label} for ${event.guests} guests, ${event.venue}.`,
-    `Date: ${event.date}. Today in India is ${today}, so ${daysLeft(today, event.date)} days are left.`,
+    `Event: ${profile.label} for ${countOf(event.guests, 'guest')}, ${event.venue}.`,
+    `Date: ${event.date}. Today in India is ${today}, so ${daysLeftWords(daysLeft(today, event.date))}.`,
     `Total budget: ${event.budget} rupees (${formatInr(event.budget)}).`,
     `Start time: ${eventStart(event)}${usual}.`,
   ]);

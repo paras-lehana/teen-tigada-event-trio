@@ -1,52 +1,66 @@
 /**
- * The home page: the hero that states the one job, then the planner itself.
+ * The home page: one job (plan an event with three agents that check each other) and one action.
  *
- * Responsibility: the page's h1 (the one job), a one-line explainer of the three agents, the
- * checks that make the plan trustworthy, the hero drawing, and the planner. Boundary: the
- * planner owns the form, the team room and the plan; this file adds no state of its own.
+ * Responsibility: the order a first-time visitor needs. The hero states the job, proves it with
+ * an example run and offers the action; "How it works" names the three agents; the planner does
+ * the job; the rule list and the questions answer the doubts; the closing band repeats the
+ * action. Boundary: composition only. The planner owns its state, and the words live in
+ * home/home-content.ts.
  */
 import type { ReactElement } from 'react';
-import { TrioArt } from '../components/TrioArt.js';
+import { Faq } from '../home/Faq.js';
+import { FinalCall } from '../home/FinalCall.js';
+import { HeroSlip } from '../home/HeroSlip.js';
+import { HowItWorks } from '../home/HowItWorks.js';
+import { HERO_PROOFS } from '../home/home-content.js';
+import { PlanLink } from '../home/PlanLink.js';
+import { RuleChecks } from '../home/RuleChecks.js';
+import { ELEMENT_IDS } from '../lib/element-ids.js';
 import { usePageTitle } from '../lib/use-page-title.js';
 import { PlannerJob } from '../planner/PlannerJob.js';
-
-/** What the Devil's Advocate's code checks on every plan (see src/core/planner/checks*.ts). */
-const PROOFS = [
-  'Budget adds up to the rupee',
-  'No clashing timings',
-  'Outdoor music off by 10 PM',
-  'Every turn says who wrote it',
-] as const;
 
 export function HomePage(): ReactElement {
   usePageTitle('Plan your event');
   return (
-    <div className="stack">
-      <section className="hero" aria-labelledby="hero-title">
+    <div className="home">
+      <section className="hero no-print" aria-labelledby="hero-title">
         <div className="hero__copy">
           <p className="hero__eyebrow">Teen tigada, kaam bigada? Not this time.</p>
           <h1 id="hero-title" className="hero__title">
-            Plan your event with a team of <span className="hero__mark">three AI agents</span> that
-            check each other
+            Plan your event with <span className="hero__mark">three AI agents</span> that check each
+            other
           </h1>
-          <p className="lead">
-            The Mastermind splits the job, the Workhorse builds the schedule, budget split and
-            checklist, and the Devil’s Advocate hunts for mistakes and sends the plan back until it
-            holds up.
+          <p className="lead hero__lead">
+            Tell them your event, guests and budget. The Mastermind splits the job, the Workhorse
+            builds the plan, and the Devil’s Advocate sends it back until it holds up.
           </p>
-          <ul className="hero__proofs plain-list" aria-label="Checked by code on every plan">
-            {PROOFS.map((proof) => (
+          <div className="hero__actions">
+            <PlanLink />
+            <a className="button button--secondary" href={`#${ELEMENT_IDS.how}`}>
+              Meet the three agents
+            </a>
+          </div>
+          <ul className="hero__proofs plain-list" aria-label="On every plan">
+            {HERO_PROOFS.map((proof) => (
               <li key={proof} className="hero__proof">
                 {proof}
               </li>
             ))}
           </ul>
         </div>
-        <div className="hero__art">
-          <TrioArt />
-        </div>
+        <figure className="hero__figure">
+          <HeroSlip />
+          <figcaption className="hero__caption">
+            An illustration of one run: the Devil’s Advocate sends back a college fest’s DJ night
+            for playing past 10 PM in the open, and the Workhorse ends the music at 9:30 PM.
+          </figcaption>
+        </figure>
       </section>
+      <HowItWorks />
       <PlannerJob />
+      <RuleChecks />
+      <Faq />
+      <FinalCall />
     </div>
   );
 }

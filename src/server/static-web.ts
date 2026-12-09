@@ -2,7 +2,9 @@
  * Static web serving: the built single-page app on the same origin as the API.
  *
  * Responsibility: cache fingerprinted assets for a year, revalidate the HTML shell every time so
- * a deploy takes effect at once, and answer every client route with the shell.
+ * a deploy takes effect at once, and answer every page path with the shell: status 200 for the
+ * app's pages (core's PAGE_PATHS), 404 for any other, which the shell renders as its not-found
+ * page, so search engines and link checkers see a real 404.
  * Boundary: never answers an /api path or a missing file with an extension (those get the JSON
  * 404 from app.ts); without a web build no fallback is registered at all.
  */
@@ -10,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import express, { type Express } from 'express';
+import { PAGE_PATHS } from '../core/product.js';
 
 /** One year: Vite fingerprints /assets/* names, so their content never changes. */
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
@@ -20,6 +23,10 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 export const SHELL_CACHE = 'no-cache, no-transform';
 /** A path ending in a file extension asks for a file, never for a client route. */
 const FILE_REQUEST = /\.[A-Za-z0-9]{1,8}$/;
+
+const KNOWN_PAGES: ReadonlySet<string> = new Set(PAGE_PATHS);
+/** One trailing slash, which the web router ignores ("/about/" is "/about"). */
+const TRAILING_SLASH = /(?<=.)\/$/;
 
 /** True when the SPA fallback may answer this request with the shell. */
 function isPageRequest(method: string, path: string): boolean {
@@ -56,6 +63,10 @@ export function registerStaticWeb(app: Express, webDistDir: string): void {
     // From memory with a preset ETag: a navigation costs no filesystem call, and Express answers
     // a matching If-None-Match with an empty 304.
     res.setHeader('Cache-Control', SHELL_CACHE);
+    if (!KNOWN_PAGES.has(req.path.replace(TRAILING_SLASH, ''))) {
+      res.status(404).type('html').send(html);
+      return;
+    }
     res.setHeader('ETag', etag);
     res.type('html').send(html);
   });

@@ -72,7 +72,11 @@
   color: var(--color-success);
 }
 
-.verdict-line--send_back {
+.verdict-line--needs_you {
+  color: var(--color-link);
+}
+
+.verdict-line--open {
   color: var(--color-danger);
 }
 

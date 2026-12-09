@@ -4,18 +4,21 @@
  * Responsibility: wire the form to the run, put the form beside the team room (stacked on a
  * phone) with the plan below once it exists, and own the page's one polite live region (which
  * agent is working, "Your plan is ready.", a sample filling the form, or what Copy did).
- * Boundary: composition only; state lives in use-trio.ts, markup in the parts.
+ * Boundary: composition only; the run and the typed values live in planner-session.tsx (above
+ * the routes, so they outlast this page), markup in the parts.
  */
 import { type ReactElement, useState } from 'react';
 import type { EventDetails } from '../../core/schemas/index.js';
 import { Card } from '../components/Card.js';
 import { LiveRegion } from '../components/LiveRegion.js';
+import { ELEMENT_IDS } from '../lib/element-ids.js';
 import { EventForm } from './form/EventForm.js';
 import type { Sample } from './form/samples.js';
 import { AGENTS, SUBMIT_LABEL } from './labels.js';
 import { PlanView } from './plan/PlanView.js';
+import { usePlannerSession } from './planner-session.js';
 import { TeamRoom } from './team/TeamRoom.js';
-import { type TrioState, useTrio } from './use-trio.js';
+import type { TrioState } from './use-trio.js';
 
 /** What the live region says when no note (a sample, an action's outcome) is showing. */
 function statusWords(state: TrioState): string {
@@ -24,7 +27,7 @@ function statusWords(state: TrioState): string {
 }
 
 export function PlannerJob(): ReactElement {
-  const { state, run, retry } = useTrio();
+  const { state, run, retry, values, setValues } = usePlannerSession();
   const [note, setNote] = useState('');
 
   function submit(event: EventDetails): void {
@@ -37,10 +40,16 @@ export function PlannerJob(): ReactElement {
   }
 
   return (
-    <div className="planner">
+    <div className="planner" id={ELEMENT_IDS.planner}>
       <div className="planner__form no-print">
         <Card title="Your event">
-          <EventForm busy={state.status === 'running'} onSubmit={submit} onSample={sampleFilled} />
+          <EventForm
+            busy={state.status === 'running'}
+            values={values}
+            onValuesChange={setValues}
+            onSubmit={submit}
+            onSample={sampleFilled}
+          />
         </Card>
       </div>
       <div className="planner__team no-print">

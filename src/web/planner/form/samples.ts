@@ -6,6 +6,8 @@
  * sample never goes stale. Boundary: data only; no personal details, and `today` is passed in.
  */
 import { addDaysIso } from '../../../core/dates.js';
+import { EVENT_PROFILES } from '../../../core/planner/event-types.js';
+import type { EventType } from '../../../core/schemas/index.js';
 import type { FormValues } from './form-model.js';
 
 export interface Sample {
@@ -14,15 +16,18 @@ export interface Sample {
   readonly values: FormValues;
 }
 
-/** Days from today to each sample's date: far enough to plan, near enough to feel real. */
-const COLLEGE_FEST_DAYS_AHEAD = 21;
-const WORKSHOP_DAYS_AHEAD = 10;
-const BIRTHDAY_DAYS_AHEAD = 6;
+/** Days a sample leaves beyond its event's planning lead, so no sample starts short of time. */
+const SPARE_DAYS = 14;
+
+/** A sample's date: the event type's planning lead plus two spare weeks from today. */
+function sampleDate(today: string, eventType: EventType): string {
+  return addDaysIso(today, EVENT_PROFILES[eventType].minLeadDays + SPARE_DAYS);
+}
 
 /**
  * The samples for a given "today".
  * @example
- * buildSamples('2026-12-09')[0]?.values.date; // '2026-12-30'
+ * buildSamples('2026-12-09')[0]?.values.date; // '2027-01-22' (30 days' lead + 14 spare)
  */
 export function buildSamples(today: string): readonly Sample[] {
   return [
@@ -30,7 +35,7 @@ export function buildSamples(today: string): readonly Sample[] {
       label: 'College fest',
       values: {
         eventType: 'college_fest',
-        date: addDaysIso(today, COLLEGE_FEST_DAYS_AHEAD),
+        date: sampleDate(today, 'college_fest'),
         budget: '150000',
         guests: '300',
         venue: 'outdoor',
@@ -42,7 +47,7 @@ export function buildSamples(today: string): readonly Sample[] {
       label: 'Workshop',
       values: {
         eventType: 'workshop',
-        date: addDaysIso(today, WORKSHOP_DAYS_AHEAD),
+        date: sampleDate(today, 'workshop'),
         budget: '40000',
         guests: '40',
         venue: 'indoor',
@@ -54,7 +59,7 @@ export function buildSamples(today: string): readonly Sample[] {
       label: 'Birthday party',
       values: {
         eventType: 'birthday_party',
-        date: addDaysIso(today, BIRTHDAY_DAYS_AHEAD),
+        date: sampleDate(today, 'birthday_party'),
         budget: '25000',
         guests: '30',
         venue: 'indoor',

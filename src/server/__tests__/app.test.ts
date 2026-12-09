@@ -8,6 +8,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { INDIA_TIME_ZONE, addDaysIso, localDate } from '../../core/dates.js';
 import { mastermindOffline, workhorseOffline } from '../../core/planner/offline.js';
+import { PAGE_PATHS } from '../../core/product.js';
 import { healthResponseSchema } from '../../core/schemas/api.js';
 import { eventDetailsSchema } from '../../core/schemas/planner.js';
 import { AI_REQUESTS_PER_MINUTE } from '../app.js';
@@ -131,12 +132,21 @@ describe('static web', () => {
   const { app } = makeApp({ webDistDir: web.dir });
 
   it('answers client routes with the shell, revalidated and never transformed', async () => {
-    for (const path of ['/', '/about', '/no-such-page']) {
+    for (const path of [...PAGE_PATHS, '/about/']) {
       const res = await request(app).get(path);
       expect(res.status).toBe(200);
       expect(res.text).toBe(web.html);
       expect(res.headers['cache-control']).toBe(SHELL_CACHE);
       expect(String(res.headers.etag)).toMatch(/^W\//);
+    }
+  });
+
+  it('answers an unknown page with the shell and a real 404 status', async () => {
+    for (const path of ['/no-such-page', '/about/team', '/abou']) {
+      const res = await request(app).get(path);
+      expect(res.status).toBe(404);
+      expect(res.text).toBe(web.html);
+      expect(res.headers['cache-control']).toBe(SHELL_CACHE);
     }
   });
 

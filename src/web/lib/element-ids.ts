@@ -8,4 +8,8 @@
 export const ELEMENT_IDS = {
   /** The main landmark: the skip link and a route change land on it. */
   main: 'main',
+  /** The planner (form, team room, plan): the home page's "Plan my event" links jump to it. */
+  planner: 'plan',
+  /** The home page's "How it works" section: the hero's second link jumps to it. */
+  how: 'how',
 } as const;

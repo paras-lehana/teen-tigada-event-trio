@@ -5,7 +5,8 @@
  * the working one highlighted, a busy state (with the slow-model hint) while a call is out, the
  * transcript, and a failure with a retry that keeps the turns so far. Before a run, the empty
  * state carries a decorative triangle of the three agents' dots (aria-hidden, drawn by
- * team-empty.css). Boundary: display only; the run and its state come from use-trio.ts.
+ * team-empty.css); the `team-room--<status>` class lets a phone shrink the cards once a run
+ * starts (team-status.css), so the busy line stays on screen under the button. Boundary: display only; the run and its state come from use-trio.ts.
  */
 import { type ReactElement, useId } from 'react';
 import { EmptyState } from '../../components/EmptyState.js';
@@ -34,7 +35,10 @@ export function TeamRoom({ state, onRetry }: TeamRoomProps): ReactElement {
   const headingId = useId();
   const { active, turns } = state;
   return (
-    <section className="card team-room stack" aria-labelledby={headingId}>
+    <section
+      className={`card team-room team-room--${state.status} stack`}
+      aria-labelledby={headingId}
+    >
       <h2 id={headingId}>Your team</h2>
       <div className="agent-row-wrap">
         <ul className="agent-row plain-list" role="list">

@@ -22,6 +22,7 @@
  *   border (3:1) on bg 4.22 / 4.60 on bg-alt 3.78 / 4.27 on surface 4.54 / 3.97
  *   focus (3:1) on bg 6.50 / 10.90 on bg-alt 5.81 / 10.11 on surface 6.99 / 9.40
  *   on-marigold on marigold 8.23 / 10.07   on marigold-deep 4.99 / 7.80
+ *   on-ink      on ink 15.82 (both themes); ink (3:1) on marigold 7.47 / 9.14, on marigold-deep 4.53 / 7.08
  *   text        on marigold-soft 14.94 / 12.18   on accent-soft 15.36 / 13.89
  *   muted       on marigold-soft 6.76 / 7.74     on accent-soft 6.95 / 8.82
  *   budget (3:1) on surface: venue 6.93 / 7.94, food 3.68 / 6.81, decor 5.32 / 7.59,
@@ -77,6 +78,9 @@
   --marigold-soft: light-dark(#fff1d6, #3a2a17);
   /* Text on the marigold gradient in both themes; on-accent's light value (white) fails there. */
   --color-on-marigold: #1d1208;
+  /* The closing band's button: plum ink on the marigold band, the same in both themes. */
+  --color-ink: #231a2e;
+  --color-on-ink: #fff8ee;
 
   /* One colour per budget category (bars and swatches; the words carry the amounts). */
   --budget-venue: light-dark(#6b3fb8, #c4a8ff);
@@ -87,11 +91,12 @@
   --budget-printing-gifts: light-dark(#b8860b, #f2c94c);
   --budget-contingency: light-dark(#6f6680, #a69cb5);
 
-  /* System fonts only: no web-font request. Headings use an invitation-card serif. */
+  /* Body text in the system sans (no request). Headings in Eczar, a display face drawn for
+     Devanagari and Latin together, self-hosted (font-src 'self'); the fallback below is Georgia
+     scaled to Eczar's width, so the swap barely moves a line. */
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, 'Liberation Mono', monospace;
-  --font-display:
-    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+  --font-display: 'Eczar Variable', 'Eczar Fallback', 'Noto Serif', Georgia, serif;
   /* Fluid type: phone sizes at 390 px, growing to desktop sizes by about 1440 px. */
   --text-2xs: 0.75rem;
   --text-xs: 0.8125rem;
@@ -100,7 +105,8 @@
   --text-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
   --text-2xl: clamp(1.6rem, 1.3rem + 1.4vw, 2.4rem);
-  --text-hero: clamp(2.1rem, 1.3rem + 2.6vw, 3.6rem);
+  --text-hero: clamp(2.35rem, 1.5rem + 3.2vw, 4.25rem);
+  --text-proverb: clamp(1.9rem, 1.2rem + 3vw, 3.4rem);
   --leading: 1.55;
   --leading-tight: 1.2;
 
@@ -129,7 +135,16 @@
   --reading-width: 42rem;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A small overshoot: the approval stamp landing on the slip. */
+  --ease-stamp: cubic-bezier(0.2, 1.6, 0.4, 1);
   --duration: 200ms;
+}
+
+/* Georgia sized to Eczar's average glyph width, used only until Eczar arrives. */
+@font-face {
+  font-family: 'Eczar Fallback';
+  src: local('Georgia');
+  size-adjust: 100%;
 }
 
 :root[data-theme='light'] {

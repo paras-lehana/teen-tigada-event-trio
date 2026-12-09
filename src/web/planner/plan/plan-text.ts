@@ -6,33 +6,46 @@
  * Boundary: pure; no clipboard, file or window access, which live in PlanActions and
  * lib/download.ts.
  */
-import { formatInr, formatPercent } from '../../../core/format.js';
+import { countOf, formatInr, formatPercent } from '../../../core/format.js';
 import { PRODUCT } from '../../../core/product.js';
-import type { ReviewIssue } from '../../../core/schemas/index.js';
-import { formatDay } from '../../lib/day-format.js';
+import type { ReviewIssue, ScheduleItem } from '../../../core/schemas/index.js';
+import { formatDay, formatDueDay } from '../../lib/day-format.js';
 import {
   BUDGET_LINE_NAMES,
   EVENT_TYPE_LABELS,
   ISSUE_GROUP_TITLES,
+  STANDING_WORDS,
   VENUE_LABELS,
-  VERDICT_WORDS,
 } from '../labels.js';
 import type { TrioResult } from '../orchestrate.js';
 import { groupChecklist } from './checklist-groups.js';
-import { budgetSummary, reviewBuckets, sortedSchedule } from './plan-view-model.js';
+import { budgetSummary, planStanding, reviewBuckets, sortedSchedule } from './plan-view-model.js';
+
+/**
+ * One schedule block as a short line, for the share message and the calendar entry.
+ * @example
+ * scheduleLine({ start: '10:00', end: '11:00', title: 'Registration', owner: 'Desk' }); // '10:00-11:00 Registration'
+ */
+export function scheduleLine(item: ScheduleItem): string {
+  return `${item.start}-${item.end} ${item.title}`;
+}
 
 function issueLines(issues: readonly ReviewIssue[]): readonly string[] {
   return issues.map((issue) => `- ${issue.message} Fix: ${issue.fix}`);
 }
 
+/** A titled list of issues, or nothing when the list is empty. */
+function issueGroup(title: string, issues: readonly ReviewIssue[]): readonly string[] {
+  return issues.length === 0 ? [] : [`${title}:`, ...issueLines(issues)];
+}
+
 function verdictLines(result: TrioResult): readonly string[] {
-  const { needsYou, stillOpen } = reviewBuckets(result.review);
+  const { needsYou, stillOpen, worthChecking } = reviewBuckets(result.review);
   return [
-    VERDICT_WORDS[result.review.verdict].text,
-    ...(needsYou.length === 0 ? [] : [`${ISSUE_GROUP_TITLES.needsYou}:`, ...issueLines(needsYou)]),
-    ...(stillOpen.length === 0
-      ? []
-      : [`${ISSUE_GROUP_TITLES.stillOpen}:`, ...issueLines(stillOpen)]),
+    STANDING_WORDS[planStanding(result.review)].text,
+    ...issueGroup(ISSUE_GROUP_TITLES.needsYou, needsYou),
+    ...issueGroup(ISSUE_GROUP_TITLES.stillOpen, stillOpen),
+    ...issueGroup(ISSUE_GROUP_TITLES.worthChecking, worthChecking),
   ];
 }
 
@@ -47,13 +60,13 @@ export function planToText(result: TrioResult): string {
   const facts = [
     formatDay(event.date),
     VENUE_LABELS[event.venue],
-    `${String(event.guests)} guests`,
+    countOf(event.guests, 'guest'),
     `budget ${formatInr(event.budget)}`,
   ].join(' · ');
   const checklist = groupChecklist(plan.checklist, event.date, today).flatMap((group) => [
     group.label,
     ...group.tasks.map(
-      ({ task, due }) => `[ ] ${task.task} (due ${formatDay(due, false)}, ${task.owner})`,
+      ({ task, due }) => `[ ] ${task.task} (due ${formatDueDay(due, today)}, ${task.owner})`,
     ),
   ]);
   return [
@@ -82,13 +95,26 @@ export function planToText(result: TrioResult): string {
 }
 
 /**
- * A short message for WhatsApp: what, when, how many, how much, and the first start.
+ * The WhatsApp message: the event in one line, where it was planned (`siteUrl`, so the group can
+ * open it too), the day's schedule, the budget split and where the plan stands. The most useful
+ * lines come first, because a long message is trimmed from the end to fit a link.
  * @example
- * shareSummary(result); // 'College fest on Wed, 30 Dec 2026: 300 guests, ₹1,50,000 budget. …'
+ * shareSummary(result, 'https://teen-tigada.lehana.in').split('\n')[0];
+ * // 'College fest on Wed, 30 Dec 2026: 300 guests, ₹1,50,000 budget.'
  */
-export function shareSummary(result: TrioResult): string {
-  const { event, plan } = result;
-  const first = sortedSchedule(plan)[0];
-  const start = first === undefined ? '' : ` Starts ${first.start}.`;
-  return `${EVENT_TYPE_LABELS[event.eventType]} on ${formatDay(event.date)}: ${String(event.guests)} guests, ${formatInr(event.budget)} budget.${start} Planned with ${PRODUCT.name}, where three AI agents check each other's work.`;
+export function shareSummary(result: TrioResult, siteUrl: string): string {
+  const { event, plan, review } = result;
+  const budget = budgetSummary(plan, event.guests).lines.map(
+    ({ line }) => `${BUDGET_LINE_NAMES[line.category]} ${formatInr(line.amount)}`,
+  );
+  return [
+    `${EVENT_TYPE_LABELS[event.eventType]} on ${formatDay(event.date)}: ${countOf(event.guests, 'guest')}, ${formatInr(event.budget)} budget.`,
+    `Planned with ${PRODUCT.name}, where three AI agents check each other's work: ${siteUrl}`,
+    '',
+    'Schedule:',
+    ...sortedSchedule(plan).map(scheduleLine),
+    '',
+    `Budget: ${budget.join(', ')}.`,
+    STANDING_WORDS[planStanding(review)].text,
+  ].join('\n');
 }

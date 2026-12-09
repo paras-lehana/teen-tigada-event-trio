@@ -69,27 +69,24 @@ describe('Field', () => {
 
 describe('ProvenanceBadge', () => {
   it.each([
+    [GEMINI_PROVENANCE, 'Checked with Gemini · gemini-3.5-flash-lite · 1.2 s', 'badge--gemini'],
     [
-      GEMINI_PROVENANCE,
-      undefined,
-      'Checked with Gemini · gemini-3.5-flash-lite · 1.2 s',
+      { source: 'gemini' as const, model: 'gemini-3.5-flash-lite' },
+      'Checked with Gemini · gemini-3.5-flash-lite · saved answer',
       'badge--gemini',
     ],
-    [{ source: 'gemini' as const }, undefined, 'Checked with Gemini', 'badge--gemini'],
     [
       { source: 'offline' as const },
-      undefined,
       'Offline helper · the AI model was not available',
       'badge--offline',
     ],
     [
-      { source: 'offline' as const },
-      'today’s free limit is used up',
-      'Offline helper · today’s free limit is used up',
+      { source: 'offline' as const, reason: 'quota' as const },
+      'Offline helper · today’s free AI allowance is used up',
       'badge--offline',
     ],
-  ])('reads %j as its words and class', (provenance, reason, words, className) => {
-    render(<ProvenanceBadge provenance={provenance} verb="Checked" offlineReason={reason} />);
+  ])('reads %j as its words and class', (provenance, words, className) => {
+    render(<ProvenanceBadge provenance={provenance} verb="Checked" />);
     const badge = screen.getByText(words).closest('p');
     expect(badge).toHaveClass('badge', className);
   });

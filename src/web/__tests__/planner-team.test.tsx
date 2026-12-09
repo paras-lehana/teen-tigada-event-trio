@@ -3,7 +3,7 @@
  * who wrote each, the problems the Advocate raised, the plan taking focus, and a failure that
  * keeps the transcript. Plus who settles each review issue, and the checklist grouping as a table.
  */
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ChecklistItem } from '../../core/schemas/index.js';
@@ -18,7 +18,7 @@ import {
   mastermindTurn,
   workhorseTurn,
 } from '../planner/turns.js';
-import { jsonResponse, renderApp, renderAt, stubFetch } from './helpers.js';
+import { HEALTH_REPLY, jsonResponse, renderApp, renderAt, stubFetch } from './helpers.js';
 import {
   advocateReply,
   approvePath,
@@ -72,7 +72,13 @@ describe('team room', () => {
       2,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Your plan is ready.');
-    expect(screen.getAllByText('Has spoken')).toHaveLength(3);
+    expect(screen.getAllByText('Done')).toHaveLength(3);
+
+    // The fix says what changed in the plan it was sent back.
+    await user.click(screen.getByText('See what changed'));
+    expect(
+      screen.getByText('Venue: now covers Hall, power, water and a rain cover'),
+    ).toBeInTheDocument();
 
     // The Mastermind's steps open up; the Advocate's problems say who found them.
     await user.click(screen.getByText('See the steps'));
@@ -109,6 +115,23 @@ describe('team room', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Your event plan' })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+  it('keeps the form, the transcript and the plan after a visit to the About page', async () => {
+    const fetchMock = stubFetch(...approvePath(), jsonResponse(HEALTH_REPLY));
+    const user = await runSample();
+    await screen.findByRole('heading', { name: 'Your event plan' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+
+    await user.click(within(nav).getByRole('link', { name: 'About' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /works$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your event plan' })).not.toBeInTheDocument();
+    await user.click(within(nav).getByRole('link', { name: 'Home' }));
+
+    expect(screen.getByRole('heading', { name: 'Your event plan' })).toBeInTheDocument();
+    expect(screen.getByText('Mastermind split the work into 4 steps')).toBeInTheDocument();
+    expect(screen.getByLabelText('Number of guests')).toHaveValue('300');
+    // Three agent calls and the About page's health check; coming back runs nothing again.
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });
 

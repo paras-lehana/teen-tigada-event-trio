@@ -16,6 +16,7 @@ import {
   type ReviewIssue,
   type ScheduleItem,
 } from '../../../core/schemas/index.js';
+import type { PlanStanding } from '../labels.js';
 import { issuesFixedBy } from '../turns.js';
 
 export interface BudgetShare {
@@ -88,6 +89,17 @@ export function budgetSummary(plan: EventPlan, guests: number): BudgetSummary {
     total,
     perGuest: guests === 0 ? 0 : total / guests,
   };
+}
+
+/**
+ * Where the plan stands: open while the team left problems, waiting on the reader while any
+ * issue is the reader's to settle, approved otherwise.
+ * @example
+ * planStanding({ verdict: 'approved', issues: [] }); // 'approved'
+ */
+export function planStanding(review: Review): PlanStanding {
+  if (review.verdict === 'send_back') return 'open';
+  return issuesFixedBy(review, 'you').length > 0 ? 'needs_you' : 'approved';
 }
 
 /**
