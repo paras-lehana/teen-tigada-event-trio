@@ -38,6 +38,24 @@ function ActionIcon({ name }: { readonly name: keyof typeof ICON_PATHS }): React
   );
 }
 
+interface ExternalActionProps {
+  readonly href: string;
+  readonly icon: keyof typeof ICON_PATHS;
+  /** Plain words only: the icon before them and the new-tab note after them complete the label. */
+  readonly children: string;
+}
+
+/** A pill link that opens in a new tab and says so to screen readers. */
+function ExternalAction({ href, icon, children }: ExternalActionProps): ReactElement {
+  return (
+    <a className="button button--secondary" href={href} target="_blank" rel="noopener noreferrer">
+      <ActionIcon name={icon} />
+      {children}
+      <span className="visually-hidden"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 export interface PlanActionsProps {
   readonly result: TrioResult;
   /** Where the outcome of an action is announced (the page's one live region). */
@@ -60,6 +78,10 @@ export function PlanActions({ result, onNotice }: PlanActionsProps): ReactElemen
     onNotice(DOWNLOADED_WORDS);
   }
 
+  function print(): void {
+    window.print();
+  }
+
   return (
     <div className="plan-actions no-print" role="group" aria-label="Plan actions">
       <Button variant="primary" onClick={copy}>
@@ -70,29 +92,13 @@ export function PlanActions({ result, onNotice }: PlanActionsProps): ReactElemen
         <ActionIcon name="download" />
         Download plan
       </Button>
-      <a
-        className="button button--secondary"
-        href={calendarLink(result)}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <ActionIcon name="calendar" />
-        Add to Google Calendar<span className="visually-hidden"> (opens in a new tab)</span>
-      </a>
-      <a
-        className="button button--secondary"
-        href={whatsappLink(result)}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <ActionIcon name="whatsapp" />
-        Share on WhatsApp<span className="visually-hidden"> (opens in a new tab)</span>
-      </a>
-      <Button
-        onClick={() => {
-          window.print();
-        }}
-      >
+      <ExternalAction href={calendarLink(result)} icon="calendar">
+        Add to Google Calendar
+      </ExternalAction>
+      <ExternalAction href={whatsappLink(result)} icon="whatsapp">
+        Share on WhatsApp
+      </ExternalAction>
+      <Button onClick={print}>
         <ActionIcon name="print" />
         Print
       </Button>

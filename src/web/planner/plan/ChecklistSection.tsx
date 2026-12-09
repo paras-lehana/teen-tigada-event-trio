@@ -9,8 +9,8 @@
 import { type ReactElement, useState } from 'react';
 import type { EventDetails, EventPlan } from '../../../core/schemas/index.js';
 import { formatDay } from '../../lib/day-format.js';
-import { groupChecklist } from './checklist-groups.js';
 import { BUDGET_LINE_NAMES } from '../labels.js';
+import { groupChecklist } from './checklist-groups.js';
 
 export interface ChecklistSectionProps {
   readonly event: EventDetails;

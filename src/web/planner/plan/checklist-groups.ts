@@ -9,10 +9,10 @@ import { addDaysIso } from '../../../core/dates.js';
 import type { ChecklistItem } from '../../../core/schemas/index.js';
 import { daysBetween } from '../../lib/day-format.js';
 
-export const CHECKLIST_GROUP_IDS = ['week', 'fortnight', 'later', 'day'] as const;
+const CHECKLIST_GROUP_IDS = ['week', 'fortnight', 'later', 'day'] as const;
 export type ChecklistGroupId = (typeof CHECKLIST_GROUP_IDS)[number];
 
-export const CHECKLIST_GROUP_LABELS: Readonly<Record<ChecklistGroupId, string>> = {
+const CHECKLIST_GROUP_LABELS: Readonly<Record<ChecklistGroupId, string>> = {
   week: 'This week',
   fortnight: 'Next 2 weeks',
   later: 'Later',
@@ -41,7 +41,7 @@ export interface TaskGroup {
  * @example
  * dueDate('2026-12-30', 14); // '2026-12-16'
  */
-export function dueDate(eventDate: string, daysBefore: number): string {
+function dueDate(eventDate: string, daysBefore: number): string {
   return addDaysIso(eventDate, -daysBefore);
 }
 

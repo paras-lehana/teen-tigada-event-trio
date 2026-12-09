@@ -10,9 +10,15 @@ import { formatInr, formatPercent } from '../../../core/format.js';
 import { PRODUCT } from '../../../core/product.js';
 import type { ReviewIssue } from '../../../core/schemas/index.js';
 import { formatDay } from '../../lib/day-format.js';
-import { groupChecklist } from './checklist-groups.js';
-import { BUDGET_LINE_NAMES, EVENT_TYPE_LABELS, VENUE_LABELS } from '../labels.js';
+import {
+  BUDGET_LINE_NAMES,
+  EVENT_TYPE_LABELS,
+  ISSUE_GROUP_TITLES,
+  VENUE_LABELS,
+  VERDICT_WORDS,
+} from '../labels.js';
 import type { TrioResult } from '../orchestrate.js';
+import { groupChecklist } from './checklist-groups.js';
 import { budgetSummary, reviewBuckets, sortedSchedule } from './plan-view-model.js';
 
 function issueLines(issues: readonly ReviewIssue[]): readonly string[] {
@@ -21,14 +27,12 @@ function issueLines(issues: readonly ReviewIssue[]): readonly string[] {
 
 function verdictLines(result: TrioResult): readonly string[] {
   const { needsYou, stillOpen } = reviewBuckets(result.review);
-  const head =
-    result.review.verdict === 'approved'
-      ? 'Approved: the plan passed every check.'
-      : 'Not fully approved: some problems are still open.';
   return [
-    head,
-    ...(needsYou.length === 0 ? [] : ['Needs your decision:', ...issueLines(needsYou)]),
-    ...(stillOpen.length === 0 ? [] : ['Still open:', ...issueLines(stillOpen)]),
+    VERDICT_WORDS[result.review.verdict].text,
+    ...(needsYou.length === 0 ? [] : [`${ISSUE_GROUP_TITLES.needsYou}:`, ...issueLines(needsYou)]),
+    ...(stillOpen.length === 0
+      ? []
+      : [`${ISSUE_GROUP_TITLES.stillOpen}:`, ...issueLines(stillOpen)]),
   ];
 }
 

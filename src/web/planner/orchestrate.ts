@@ -14,12 +14,11 @@ import {
   MAX_FIX_ROUNDS,
   type MastermindOutput,
   type Review,
-  type ReviewIssue,
 } from '../../core/schemas/index.js';
 import type { ApiResult } from '../lib/api.js';
 import { askAdvocate, askMastermind, askWorkhorse } from './api.js';
 import type { AgentId } from './labels.js';
-import { type Turn, advocateTurn, mastermindTurn, workhorseTurn } from './turns.js';
+import { type Turn, advocateTurn, issuesFixedBy, mastermindTurn, workhorseTurn } from './turns.js';
 
 /** What a finished run hands to the plan view. `today` is India's date when the run started. */
 export interface TrioResult {
@@ -84,15 +83,12 @@ function valueOrEnd<T>(result: ApiResult<T>, run: RunState): T | undefined {
   return result.value;
 }
 
-/** The issues the Workhorse can fix; the ones marked "you" wait for the reader. */
-function fixableIssues(review: Review): ReviewIssue[] {
-  return review.issues.filter((issue) => issue.fixBy === 'workhorse');
-}
-
 /** True when the plan goes back for another fix: sent back, a fixable issue and rounds left. */
 function needsFix(review: Review, round: number): boolean {
   return (
-    review.verdict === 'send_back' && round < MAX_FIX_ROUNDS && fixableIssues(review).length > 0
+    review.verdict === 'send_back' &&
+    round < MAX_FIX_ROUNDS &&
+    issuesFixedBy(review, 'workhorse').length > 0
   );
 }
 
@@ -133,7 +129,7 @@ async function reviewAndFix(run: RunState, drafted: Drafted): Promise<Checked | 
     const review = await check(run, plan, round);
     if (review === undefined) return undefined;
     if (!needsFix(review, round)) return { plan, review };
-    const issues = fixableIssues(review);
+    const issues = issuesFixedBy(review, 'workhorse');
     run.show('workhorse');
     const fix = valueOrEnd(
       await askWorkhorse({ event, steps, previous: plan, issues }, signal),

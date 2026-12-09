@@ -10,6 +10,7 @@ import { type ReactElement, type SubmitEvent, useId, useState } from 'react';
 import type { EventDetails } from '../../../core/schemas/index.js';
 import { Button } from '../../components/Button.js';
 import { indiaToday } from '../../lib/india-time.js';
+import { SUBMIT_LABEL } from '../labels.js';
 import { EventFields } from './EventFields.js';
 import {
   EMPTY_FORM,
@@ -88,7 +89,7 @@ export function EventForm({ busy, onSubmit, onSample }: EventFormProps): ReactEl
       <EventFields values={values} errors={errors} today={today} idOf={idOf} onChange={change} />
       <div>
         <Button type="submit" variant="primary" busy={busy}>
-          Plan my event
+          {SUBMIT_LABEL}
         </Button>
       </div>
     </form>

@@ -5,8 +5,8 @@
  * with their share of the total and where each starts on the stacked bar (and the total per
  * guest), and the review's issues split into "needs your decision" and "still open for the
  * Workhorse". Boundary: pure arithmetic over core's plan types for display only; words and markup
- * live elsewhere, rounding for display is core's format.ts, and the planning rules' arithmetic
- * stays in core/planner.
+ * live elsewhere, who settles an issue is turns.ts's rule, rounding for display is core's
+ * format.ts, and the planning rules' arithmetic stays in core/planner.
  */
 import {
   type BudgetLine,
@@ -16,6 +16,7 @@ import {
   type ScheduleItem,
   minutesOfDay,
 } from '../../../core/schemas/index.js';
+import { issuesFixedBy } from '../turns.js';
 
 export interface BudgetShare {
   readonly line: BudgetLine;
@@ -95,10 +96,10 @@ export function budgetSummary(plan: EventPlan, guests: number): BudgetSummary {
  * reviewBuckets(review).needsYou.length; // 1
  */
 export function reviewBuckets(review: Review): ReviewBuckets {
-  const teamIssues = review.issues.filter((issue) => issue.fixBy === 'workhorse');
+  const teamIssues = issuesFixedBy(review, 'workhorse');
   const approved = review.verdict === 'approved';
   return {
-    needsYou: review.issues.filter((issue) => issue.fixBy === 'you'),
+    needsYou: issuesFixedBy(review, 'you'),
     stillOpen: approved ? [] : teamIssues,
     worthChecking: approved ? teamIssues : [],
   };

@@ -11,9 +11,9 @@ import type { EventDetails } from '../../core/schemas/index.js';
 import { Card } from '../components/Card.js';
 import { LiveRegion } from '../components/LiveRegion.js';
 import { EventForm } from './form/EventForm.js';
-import { AGENTS } from './labels.js';
-import { PlanView } from './plan/PlanView.js';
 import type { Sample } from './form/samples.js';
+import { AGENTS, SUBMIT_LABEL } from './labels.js';
+import { PlanView } from './plan/PlanView.js';
 import { TeamRoom } from './team/TeamRoom.js';
 import { type TrioState, useTrio } from './use-trio.js';
 
@@ -33,7 +33,7 @@ export function PlannerJob(): ReactElement {
   }
 
   function sampleFilled(sample: Sample): void {
-    setNote(`Sample “${sample.label}” filled in. Press Plan my event to run it.`);
+    setNote(`Sample “${sample.label}” filled in. Press ${SUBMIT_LABEL} to run it.`);
   }
 
   return (

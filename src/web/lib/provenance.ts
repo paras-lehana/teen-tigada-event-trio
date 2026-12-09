@@ -16,7 +16,7 @@ const SEPARATOR = ' · ';
  * Why an offline answer is shown when the caller knows no better: the offline twin only answers
  * when the model is not set up, failed, ran out of its daily budget or timed out.
  */
-export const DEFAULT_OFFLINE_REASON = 'the AI model was not available';
+const DEFAULT_OFFLINE_REASON = 'the AI model was not available';
 
 /**
  * Milliseconds as seconds with at most one decimal.

@@ -4,6 +4,7 @@
  * Responsibility: turn each agent's reply into a `Turn` (who, which fix round, a one-line summary,
  * the detail behind a disclosure and the provenance), so the page can show what happened in plain
  * words; a review's detail carries its outcome as data, so the markup never reads the sentence.
+ * It also holds the one rule for who settles a review's issue (the Workhorse or the reader).
  * Boundary: pure functions; the order of the turns and the requests belong to orchestrate.ts,
  * and the markup to Transcript.tsx.
  */
@@ -26,7 +27,7 @@ import { AGENTS, type AgentId } from './labels.js';
 export type ReviewOutcome = 'approved' | 'sent-back' | 'stopped';
 
 /** What a turn can open up to show. */
-export type TurnDetails =
+export type TurnDetail =
   | { readonly kind: 'steps'; readonly goal: string; readonly steps: readonly PlanStep[] }
   | { readonly kind: 'plan'; readonly plan: EventPlan; readonly fixed: readonly ReviewIssue[] }
   | {
@@ -42,7 +43,7 @@ export interface Turn {
   /** 0 for the first pass, 1 and up for each fix round. */
   readonly round: number;
   readonly summary: string;
-  readonly details: TurnDetails;
+  readonly details: TurnDetail;
   readonly provenance: Provenance;
 }
 
@@ -53,6 +54,16 @@ export interface Turn {
  */
 export function countOf(count: number, noun: string): string {
   return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * A review's issues that `who` settles, in the review's order: the Workhorse's go back for a fix,
+ * the ones marked "you" wait for the reader.
+ * @example
+ * issuesFixedBy(review, 'workhorse').length; // 2
+ */
+export function issuesFixedBy(review: Review, who: ReviewIssue['fixBy']): ReviewIssue[] {
+  return review.issues.filter((issue) => issue.fixBy === who);
 }
 
 function turnId(agent: AgentId, round: number): string {

@@ -8,8 +8,8 @@
  * comes from the run.
  */
 import type { ReactElement } from 'react';
-import { AgentAvatar } from './AgentAvatar.js';
 import { AGENTS, type AgentId } from '../labels.js';
+import { AgentAvatar } from './AgentAvatar.js';
 
 export type AgentStatus = 'waiting' | 'working' | 'done';
 

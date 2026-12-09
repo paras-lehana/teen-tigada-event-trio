@@ -7,55 +7,73 @@
  * Boundary: display only; the content comes from turns.ts.
  */
 import type { ReactElement } from 'react';
-import { AREA_LABELS } from '../labels.js';
 import { IssueList } from '../IssueList.js';
-import { type TurnDetails as Details, countOf } from '../turns.js';
+import { AREA_LABELS } from '../labels.js';
+import { type TurnDetail, countOf } from '../turns.js';
 
-export interface TurnDetailsProps {
-  readonly details: Details;
+type DetailOf<K extends TurnDetail['kind']> = Extract<TurnDetail, { readonly kind: K }>;
+
+function StepsDisclosure({ detail }: { readonly detail: DetailOf<'steps'> }): ReactElement {
+  return (
+    <details className="why">
+      <summary>See the steps</summary>
+      <p>Goal: {detail.goal}</p>
+      <ol>
+        {detail.steps.map((step, index) => (
+          <li key={`${step.id}:${String(index)}`}>
+            <strong>{step.title}</strong> ({AREA_LABELS[step.area]}): {step.instructions}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
 }
 
-export function TurnDetails({ details }: TurnDetailsProps): ReactElement | null {
+function PlanDisclosure({ detail }: { readonly detail: DetailOf<'plan'> }): ReactElement {
+  const draft = detail.fixed.length === 0;
+  return (
+    <details className="why">
+      <summary>{draft ? 'See what was drafted' : 'See what changed'}</summary>
+      <p>
+        {countOf(detail.plan.schedule.length, 'schedule block')},{' '}
+        {countOf(detail.plan.budget.length, 'budget line')} and{' '}
+        {countOf(detail.plan.checklist.length, 'checklist task')}.
+      </p>
+      {draft ? null : (
+        <>
+          <p>Problems it fixed:</p>
+          <IssueList issues={detail.fixed} />
+        </>
+      )}
+    </details>
+  );
+}
+
+/** An approval with no notes has nothing to open, so it draws nothing. */
+function ReviewDisclosure({
+  detail,
+}: {
+  readonly detail: DetailOf<'review'>;
+}): ReactElement | null {
+  return detail.issues.length === 0 ? null : (
+    <details className="why">
+      <summary>See the problems</summary>
+      <IssueList issues={detail.issues} />
+    </details>
+  );
+}
+
+export interface TurnDetailsProps {
+  readonly details: TurnDetail;
+}
+
+export function TurnDetails({ details }: TurnDetailsProps): ReactElement {
   switch (details.kind) {
     case 'steps':
-      return (
-        <details className="why">
-          <summary>See the steps</summary>
-          <p>Goal: {details.goal}</p>
-          <ol>
-            {details.steps.map((step, index) => (
-              <li key={`${step.id}:${String(index)}`}>
-                <strong>{step.title}</strong> ({AREA_LABELS[step.area]}): {step.instructions}
-              </li>
-            ))}
-          </ol>
-        </details>
-      );
+      return <StepsDisclosure detail={details} />;
     case 'plan':
-      return (
-        <details className="why">
-          <summary>
-            {details.fixed.length === 0 ? 'See what was drafted' : 'See what changed'}
-          </summary>
-          <p>
-            {countOf(details.plan.schedule.length, 'schedule block')},{' '}
-            {countOf(details.plan.budget.length, 'budget line')} and{' '}
-            {countOf(details.plan.checklist.length, 'checklist task')}.
-          </p>
-          {details.fixed.length === 0 ? null : (
-            <>
-              <p>Problems it fixed:</p>
-              <IssueList issues={details.fixed} />
-            </>
-          )}
-        </details>
-      );
+      return <PlanDisclosure detail={details} />;
     case 'review':
-      return details.issues.length === 0 ? null : (
-        <details className="why">
-          <summary>See the problems</summary>
-          <IssueList issues={details.issues} />
-        </details>
-      );
+      return <ReviewDisclosure detail={details} />;
   }
 }

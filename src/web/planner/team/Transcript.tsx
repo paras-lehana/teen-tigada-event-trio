@@ -12,10 +12,10 @@
  */
 import type { ReactElement } from 'react';
 import { ProvenanceBadge } from '../../components/ProvenanceBadge.js';
-import { AgentAvatar } from './AgentAvatar.js';
 import { AGENTS } from '../labels.js';
-import { TurnDetails } from './TurnDetails.js';
 import type { ReviewOutcome, Turn } from '../turns.js';
+import { AgentAvatar } from './AgentAvatar.js';
+import { TurnDetails } from './TurnDetails.js';
 
 const STAMP_WORDS: Readonly<Record<ReviewOutcome, string>> = {
   'sent-back': 'Sent back',

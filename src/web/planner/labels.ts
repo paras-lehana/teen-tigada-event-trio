@@ -1,9 +1,11 @@
 /**
- * Reader-facing names for the planner's closed unions and for the three agents.
+ * Reader-facing words for the planner: its closed unions, the three agents and the submit button.
  *
  * Responsibility: one table per union (event types, venues, budget lines, plan areas, severities,
- * issue sources) and one profile per agent, each keyed by core's union so a new value is a compile
- * error until it has words. Boundary: words only; no logic and no markup.
+ * issue sources, review verdicts) and one profile per agent, each keyed by core's union so a new
+ * value is a compile error until it has words; the titles of the review's issue lists; and the
+ * submit button's label that other sentences quote. Boundary: words, plus each verdict's class
+ * word; no logic and no markup.
  */
 import type {
   BudgetCategory,
@@ -11,6 +13,7 @@ import type {
   IssueSeverity,
   IssueSource,
   PlanArea,
+  ReviewVerdict,
   VenueKind,
 } from '../../core/schemas/index.js';
 
@@ -55,6 +58,52 @@ export const SOURCE_LABELS: Readonly<Record<IssueSource, string>> = {
   rule: 'Checked by code',
   model: 'AI risk review',
 };
+
+/** What each verdict says wherever the plan shows it. */
+interface VerdictWords {
+  /** The line under the plan's heading. */
+  readonly line: string;
+  /** The bold opening of the Checked section's verdict. */
+  readonly title: string;
+  /** The rest of that sentence, straight after the title. */
+  readonly detail: string;
+  /** The modifier on the Checked section's verdict class (`verdict--open`). */
+  readonly tone: 'approved' | 'open';
+  /** The verdict in the plain-text plan (copy and download). */
+  readonly text: string;
+}
+
+export const VERDICT_WORDS: Readonly<Record<ReviewVerdict, VerdictWords>> = {
+  approved: {
+    line: 'Verified by the Devil’s Advocate: approved.',
+    title: 'Approved',
+    detail: ': the Devil’s Advocate checked this plan and found nothing the team could still fix.',
+    tone: 'approved',
+    text: 'Approved: the plan passed every check.',
+  },
+  send_back: {
+    line: 'Checked by the Devil’s Advocate: some problems are still open.',
+    title: 'Not fully approved',
+    detail: ': the team could not settle everything, so the problems below are still open.',
+    tone: 'open',
+    text: 'Not fully approved: some problems are still open.',
+  },
+};
+
+/**
+ * The titles of the review's issue lists, shared by the Checked section and the text plan so the
+ * page and the copied plan name them alike.
+ */
+export const ISSUE_GROUP_TITLES: Readonly<
+  Record<'needsYou' | 'stillOpen' | 'worthChecking', string>
+> = {
+  needsYou: 'Needs your decision',
+  stillOpen: 'Still open',
+  worthChecking: 'Worth checking',
+};
+
+/** The submit button's words; the hints that tell the reader to press it quote them. */
+export const SUBMIT_LABEL = 'Plan my event';
 
 /** The three agents, in the order they first speak. */
 export const AGENT_IDS = ['mastermind', 'workhorse', 'advocate'] as const;

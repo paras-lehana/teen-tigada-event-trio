@@ -4,18 +4,18 @@
  * Responsibility: show the Workhorse's final plan and the Devil's Advocate's last verdict in four
  * labelled sections, and move focus to the plan heading when a new plan arrives, so keyboard and
  * screen-reader users land on it. Sections come in pairs that sit side by side on a wide plan
- * (plan.css). Boundary: composition only; each section is its own component
- * and every number comes from plan-view-model.ts.
+ * (plan.css). Boundary: composition only; each section is its own component, every number
+ * comes from plan-view-model.ts and the verdict's words from labels.ts.
  */
 import { type ReactElement, useEffect, useId, useRef } from 'react';
 import { formatInr } from '../../../core/format.js';
 import { Card } from '../../components/Card.js';
 import { formatDay } from '../../lib/day-format.js';
+import { EVENT_TYPE_LABELS, VENUE_LABELS, VERDICT_WORDS } from '../labels.js';
+import type { TrioResult } from '../orchestrate.js';
 import { BudgetSplit } from './BudgetSplit.js';
 import { CheckedSection } from './CheckedSection.js';
 import { ChecklistSection } from './ChecklistSection.js';
-import { EVENT_TYPE_LABELS, VENUE_LABELS } from '../labels.js';
-import type { TrioResult } from '../orchestrate.js';
 import { PlanActions } from './PlanActions.js';
 import { ScheduleTable } from './ScheduleTable.js';
 
@@ -49,9 +49,7 @@ export function PlanView({ result, onNotice }: PlanViewProps): ReactElement {
         </h2>
         <p className="plan__facts">{facts}</p>
         <p className={`verdict-line verdict-line--${review.verdict}`}>
-          {review.verdict === 'approved'
-            ? 'Verified by the Devil’s Advocate: approved.'
-            : 'Checked by the Devil’s Advocate: some problems are still open.'}
+          {VERDICT_WORDS[review.verdict].line}
         </p>
       </header>
       <PlanActions result={result} onNotice={onNotice} />

@@ -7,6 +7,7 @@
  * in (the page reads India's date), and the markup is EventForm's.
  */
 import { PAST_DATE_MESSAGE, isPastDate } from '../../../core/dates.js';
+import { formatInr } from '../../../core/format.js';
 import {
   type EventDetails,
   MAX_BUDGET_INR,
@@ -18,7 +19,6 @@ import {
   hhmmSchema,
   isoDateSchema,
 } from '../../../core/schemas/index.js';
-import { formatInr } from '../../../core/format.js';
 
 /** Everything the reader typed or picked, as text. `venue` starts on indoor, the rest empty. */
 export interface FormValues {
@@ -97,7 +97,7 @@ const FIELD_FALLBACK: Readonly<Record<FieldName, string>> = {
  * wholeNumber('₹1,50,000'); // 150000
  * wholeNumber('12.5'); // undefined
  */
-export function wholeNumber(text: string): number | undefined {
+function wholeNumber(text: string): number | undefined {
   const digits = text.replace(/[\s,₹]/g, '');
   return /^\d{1,12}$/.test(digits) ? Number(digits) : undefined;
 }

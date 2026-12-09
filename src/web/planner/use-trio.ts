@@ -10,16 +10,11 @@ import { useCallback, useRef, useState } from 'react';
 import type { EventDetails } from '../../core/schemas/index.js';
 import { indiaToday } from '../lib/india-time.js';
 import { useLatestRequest } from '../lib/use-latest-request.js';
-import type { AgentId } from './labels.js';
-import { type Progress, type TrioResult, runTrio } from './orchestrate.js';
-import type { Turn } from './turns.js';
+import { type Progress, runTrio } from './orchestrate.js';
 
-export interface TrioState {
+/** The run's latest report plus where the page stands. */
+export interface TrioState extends Progress {
   readonly status: 'idle' | 'running' | 'done' | 'error';
-  readonly turns: readonly Turn[];
-  readonly active: AgentId | null;
-  readonly error: string | undefined;
-  readonly result: TrioResult | undefined;
 }
 
 export interface TrioController {

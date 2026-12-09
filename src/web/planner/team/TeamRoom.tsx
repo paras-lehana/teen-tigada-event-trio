@@ -11,10 +11,10 @@ import { type ReactElement, useId } from 'react';
 import { EmptyState } from '../../components/EmptyState.js';
 import { ErrorNotice } from '../../components/ErrorNotice.js';
 import { LoadingState } from '../../components/LoadingState.js';
-import { AgentCard, type AgentStatus } from './AgentCard.js';
-import { AGENT_IDS, AGENTS, type AgentId } from '../labels.js';
-import { Transcript } from './Transcript.js';
+import { AGENT_IDS, AGENTS, type AgentId, SUBMIT_LABEL } from '../labels.js';
 import type { TrioState } from '../use-trio.js';
+import { AgentCard, type AgentStatus } from './AgentCard.js';
+import { Transcript } from './Transcript.js';
 
 /** What the busy state adds once a model is slower than usual (the server then falls back). */
 const AGENT_SLOW_HINT =
@@ -50,7 +50,7 @@ export function TeamRoom({ state, onRetry }: TeamRoomProps): ReactElement {
               <span key={agent} className={`team-empty-art__dot team-empty-art__dot--${agent}`} />
             ))}
           </span>
-          <p>Fill in the form or try a sample, then press Plan my event.</p>
+          <p>{`Fill in the form or try a sample, then press ${SUBMIT_LABEL}.`}</p>
         </EmptyState>
       ) : null}
       {active === null ? null : (

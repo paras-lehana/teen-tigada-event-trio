@@ -4,12 +4,34 @@
  * Responsibility: say plainly whether the plan was approved, list "Needs your decision" (issues
  * only the reader can settle, with the advice to act on), the advice left on an approved plan
  * and, when the fix rounds ran out, the problems still open. Boundary: display only; the split of
- * issues is plan-view-model.ts's.
+ * issues is plan-view-model.ts's, and the verdict's words and the lists' titles are labels.ts's.
  */
 import type { ReactElement } from 'react';
-import type { Review } from '../../../core/schemas/index.js';
+import type { Review, ReviewIssue } from '../../../core/schemas/index.js';
 import { IssueList } from '../IssueList.js';
+import { ISSUE_GROUP_TITLES, VERDICT_WORDS } from '../labels.js';
 import { reviewBuckets } from './plan-view-model.js';
+
+interface IssueGroupProps {
+  /** The group's modifier class, which sets its accent. */
+  readonly tone: 'decide' | 'open' | 'worth';
+  readonly title: string;
+  /** A sentence under the title saying what to do with the list. */
+  readonly intro?: string;
+  readonly issues: readonly ReviewIssue[];
+}
+
+/** One titled list of issues; an empty list draws nothing, so its heading never stands alone. */
+function IssueGroup({ tone, title, intro, issues }: IssueGroupProps): ReactElement | null {
+  if (issues.length === 0) return null;
+  return (
+    <div className={`checked-group checked-group--${tone}`}>
+      <h4 className="group-title">{title}</h4>
+      {intro === undefined ? null : <p>{intro}</p>}
+      <IssueList issues={issues} />
+    </div>
+  );
+}
 
 export interface CheckedSectionProps {
   readonly review: Review;
@@ -17,38 +39,28 @@ export interface CheckedSectionProps {
 
 export function CheckedSection({ review }: CheckedSectionProps): ReactElement {
   const { needsYou, stillOpen, worthChecking } = reviewBuckets(review);
-  const approved = review.verdict === 'approved';
+  const words = VERDICT_WORDS[review.verdict];
+  const nothingOpen = [needsYou, stillOpen, worthChecking].every((issues) => issues.length === 0);
   return (
     <div className="stack">
-      <p className={approved ? 'verdict verdict--approved' : 'verdict verdict--open'}>
-        <strong>{approved ? 'Approved' : 'Not fully approved'}</strong>
-        {approved
-          ? ': the Devil’s Advocate checked this plan and found nothing the team could still fix.'
-          : ': the team could not settle everything, so the problems below are still open.'}
+      <p className={`verdict verdict--${words.tone}`}>
+        <strong>{words.title}</strong>
+        {words.detail}
       </p>
-      {needsYou.length === 0 ? null : (
-        <div className="checked-group checked-group--decide">
-          <h4 className="group-title">Needs your decision</h4>
-          <p>Only you can change the budget, the date or the guest count. Here is what to do.</p>
-          <IssueList issues={needsYou} />
-        </div>
-      )}
-      {stillOpen.length === 0 ? null : (
-        <div className="checked-group checked-group--open">
-          <h4 className="group-title">Still open</h4>
-          <IssueList issues={stillOpen} />
-        </div>
-      )}
-      {worthChecking.length === 0 ? null : (
-        <div className="checked-group checked-group--worth">
-          <h4 className="group-title">Worth checking</h4>
-          <p>Advice from the last review. It does not block the plan.</p>
-          <IssueList issues={worthChecking} />
-        </div>
-      )}
-      {needsYou.length === 0 && stillOpen.length === 0 && worthChecking.length === 0 ? (
-        <p>No open problems. Every rule the code checks passed.</p>
-      ) : null}
+      <IssueGroup
+        tone="decide"
+        title={ISSUE_GROUP_TITLES.needsYou}
+        intro="Only you can change the budget, the date or the guest count. Here is what to do."
+        issues={needsYou}
+      />
+      <IssueGroup tone="open" title={ISSUE_GROUP_TITLES.stillOpen} issues={stillOpen} />
+      <IssueGroup
+        tone="worth"
+        title={ISSUE_GROUP_TITLES.worthChecking}
+        intro="Advice from the last review. It does not block the plan."
+        issues={worthChecking}
+      />
+      {nothingOpen ? <p>No open problems. Every rule the code checks passed.</p> : null}
     </div>
   );
 }

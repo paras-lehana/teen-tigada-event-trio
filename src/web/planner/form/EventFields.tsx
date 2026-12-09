@@ -13,14 +13,42 @@ import {
   MAX_NOTES_CHARS,
   MIN_BUDGET_INR,
 } from '../../../core/schemas/index.js';
-import { Field } from '../../components/Field.js';
+import { Field, type FieldProps } from '../../components/Field.js';
 import { EVENT_TYPE_LABELS } from '../labels.js';
 import type { FieldErrors, FieldName, FormValues } from './form-model.js';
 import { VenueChoice } from './VenueChoice.js';
 
 const BUDGET_HINT = `${formatInr(MIN_BUDGET_INR)} to ${formatInr(MAX_BUDGET_INR)}`;
 
+/** The notes field's hint: what to write, and how many of the allowed characters are used. */
+function notesHint(length: number): string {
+  return `Anything the team must respect, like “vegetarian food, ends by 9 PM”. ${String(length)} of ${String(MAX_NOTES_CHARS)} characters.`;
+}
+
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+interface WholeNumberFieldProps extends Omit<FieldProps, 'children'> {
+  readonly value: string;
+  readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+/** Text with the numeric keypad, so the commas and rupee sign form-model.ts accepts can be typed. */
+function WholeNumberField({ value, onChange, ...field }: WholeNumberFieldProps): ReactElement {
+  return (
+    <Field {...field}>
+      {(control) => (
+        <input
+          {...control}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={onChange}
+        />
+      )}
+    </Field>
+  );
+}
 
 export interface EventFieldsProps {
   readonly values: FormValues;
@@ -39,7 +67,6 @@ export function EventFields({
   idOf,
   onChange,
 }: EventFieldsProps): ReactElement {
-  /** One change handler per form control, reading the value from its change event. */
   function bind(name: keyof FormValues): (event: ChangeEvent<Control>) => void {
     return (event) => {
       onChange(name, event.target.value);
@@ -79,30 +106,21 @@ export function EventFields({
         </Field>
       </div>
       <div className="field-pair">
-        <Field id={idOf('budget')} label="Budget in ₹" hint={BUDGET_HINT} error={errors.budget}>
-          {(control) => (
-            <input
-              {...control}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={values.budget}
-              onChange={bind('budget')}
-            />
-          )}
-        </Field>
-        <Field id={idOf('guests')} label="Number of guests" error={errors.guests}>
-          {(control) => (
-            <input
-              {...control}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={values.guests}
-              onChange={bind('guests')}
-            />
-          )}
-        </Field>
+        <WholeNumberField
+          id={idOf('budget')}
+          label="Budget in ₹"
+          hint={BUDGET_HINT}
+          error={errors.budget}
+          value={values.budget}
+          onChange={bind('budget')}
+        />
+        <WholeNumberField
+          id={idOf('guests')}
+          label="Number of guests"
+          error={errors.guests}
+          value={values.guests}
+          onChange={bind('guests')}
+        />
       </div>
       <VenueChoice
         name={idOf('venue')}
@@ -114,7 +132,7 @@ export function EventFields({
       <Field
         id={idOf('notes')}
         label="Notes (optional)"
-        hint={`Anything the team must respect, like “vegetarian food, ends by 9 PM”. ${String(values.notes.length)} of ${String(MAX_NOTES_CHARS)} characters.`}
+        hint={notesHint(values.notes.length)}
         error={errors.notes}
       >
         {(control) => (

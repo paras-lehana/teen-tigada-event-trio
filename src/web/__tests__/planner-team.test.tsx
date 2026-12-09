@@ -1,7 +1,7 @@
 /**
  * The team room on the home page, end to end in jsdom: a sample, a run, the agents' turns with
  * who wrote each, the problems the Advocate raised, the plan taking focus, and a failure that
- * keeps the transcript. Plus the checklist grouping as a table.
+ * keeps the transcript. Plus who settles each review issue, and the checklist grouping as a table.
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +14,7 @@ import {
   type ReviewOutcome,
   type Turn,
   advocateTurn,
+  issuesFixedBy,
   mastermindTurn,
   workhorseTurn,
 } from '../planner/turns.js';
@@ -136,6 +137,19 @@ describe('review moments in the transcript', () => {
     expect(stamps[0]).toHaveClass(`stamp--${outcome}`);
     expect(stamps[0]).toHaveAttribute('data-stamp', word);
     expect(stamps[0]).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('issuesFixedBy', () => {
+  it('splits a review between the Workhorse and the reader, each in the review order', () => {
+    const [first, mine, second] = [
+      issueFixture(),
+      decisionIssue(),
+      issueFixture({ id: 'issue-2' }),
+    ];
+    const { review } = advocateReply('send_back', [first, mine, second]);
+    expect(issuesFixedBy(review, 'workhorse')).toEqual([first, second]);
+    expect(issuesFixedBy(review, 'you')).toEqual([mine]);
   });
 });
 
